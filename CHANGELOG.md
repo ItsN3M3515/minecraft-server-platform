@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 · Release candidate
+## 1.0.0
 
 - Run six offline scenarios or supply a custom role, action and server state.
 - Inspect permission overrides and the difference between empty, occupied and unknown status.
