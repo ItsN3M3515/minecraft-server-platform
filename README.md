@@ -6,6 +6,10 @@ I built a web control panel for a private Minecraft server so friends can start 
 
 This repository shows how the platform makes that decision. Run the same request as two different people, change the player count, or take the status signal away.
 
+![The simulated Survival overview at night with a lit house and a running status](images/overview.png)
+
+*Local simulation with an example address and a fictional host label.* [Walk through the player and owner views](wiki/Walkthrough.md) or [follow a backup from the game to off-site storage](wiki/Operations.md).
+
 ## Try it in under a minute
 
 From the repository root, use Node.js 22 or newer. No package installation, login or network connection is required.

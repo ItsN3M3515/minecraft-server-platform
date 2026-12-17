@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Follow a player and an owner through four screenshots from the local simulation.
+- Trace authorization, monitoring, backup and recovery decisions in the operations guide.
+- The offline command interface and policy behavior are unchanged.
+
 ## 1.0.0
 
 - Run six offline scenarios or supply a custom role, action and server state.

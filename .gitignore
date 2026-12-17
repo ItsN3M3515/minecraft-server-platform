@@ -14,3 +14,10 @@
 !/.github/
 !/.github/workflows/
 !/.github/workflows/check.yml
+!/images/
+!/images/servers.png
+!/images/overview.png
+!/images/performance.png
+!/images/backups.png
+!/wiki/Walkthrough.md
+!/wiki/Operations.md
