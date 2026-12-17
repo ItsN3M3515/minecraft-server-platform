@@ -10,7 +10,13 @@ This repository shows how the platform makes that decision. Run the same request
 
 *Local simulation with an example address and a fictional host label.* [Walk through the player and owner views](wiki/Walkthrough.md) or [follow a backup from the game to off-site storage](wiki/Operations.md).
 
-## Try it in under a minute
+## Try the Overview camera
+
+Download the [latest release](https://github.com/ItsN3M3515/minecraft-server-platform/releases/latest), extract it and open [pan.html](pan.html) in your browser. Drag or swipe the numbered scale past zero. The camera wraps around, waits briefly and eases back into motion. The demo runs offline and respects reduced motion.
+
+[Camera code](camera.js) · [Public settings](production.js) · [Release process](wiki/Release-process.md)
+
+## Try the server controls
 
 From the repository root, use Node.js 22 or newer. No package installation, login or network connection is required.
 
@@ -18,7 +24,7 @@ From the repository root, use Node.js 22 or newer. No package installation, logi
 node demo.mjs
 node demo.mjs player stop 2 confirm
 node demo.mjs admin stop 2 confirm
-node --test policy.test.mjs
+node --test policy.test.mjs camera.test.mjs
 ```
 
 | Request | Result | Reason |

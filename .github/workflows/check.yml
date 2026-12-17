@@ -9,5 +9,5 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node --test policy.test.mjs
+      - run: node --test policy.test.mjs camera.test.mjs
       - run: node demo.mjs

@@ -1,12 +1,9 @@
 # Release process
 
-The public history starts with the offline example. Each version covers the example and documentation together. Private deployment versions follow their own schedule.
+The public repository contains an offline example and selected code. A production deployment triggers a check on the publishing machine. Development previews do not trigger releases.
 
-1. Review the proposed public diff, including authors, filenames and any new links. Export only explicitly selected material.
-2. Run `node --test policy.test.mjs` and `node demo.mjs`. Compare expected decisions with the table in the README. Scan the full candidate history for secrets and review the release archive separately.
-3. Update the changelog. After review, create an annotated version tag and publish release notes from that tag. Refresh the GitHub Wiki from the tagged wiki directory.
-4. Download the release source into an empty directory and repeat the tests. Check the wiki links as a signed-out reader.
+The publisher reads the completed deployment and checks the browser assets selected by the public page. It extracts four bounded numbers for the offline camera example. No source text, player records, private commit messages or deployment identifiers are copied. A release can leave the example unchanged when a deployment affects another part of the platform.
 
-Use a patch version for corrections, a minor version for compatible new scenarios and a major version for incompatible CLI changes. To reproduce an earlier release, choose its tag and use the wiki files bundled in that version.
+The publisher checks the previous public revision, allowed files, offline tests, secret scans and release archive before publishing an annotated tag and release. It checks the downloaded archive again. A failed check stops publication. New examples and documentation are curated separately.
 
 [Home](Home.md)

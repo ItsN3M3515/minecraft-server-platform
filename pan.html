@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview camera · Offline demo</title>
+<style>
+body{background:#10191b;color:#f6f2dc;font:1rem/1.6 system-ui;margin:10vh auto;max-width:52rem;padding:1rem}
+small,output{color:#a6e5bc;font: bold 1rem monospace}
+h1{font-size:clamp(2rem,7vw,4rem);line-height:1.1;margin:.6em 0}
+#strip{position:relative;overflow:hidden;background:#1c3436;border-block:2px solid #83cda6;height:10rem;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none}
+#strip:active{cursor:grabbing}
+#strip:after{content:"";position:absolute;left:50%;height:100%;border-left:2px solid #ffcd75}
+span{position:absolute;top:2rem;font:1rem monospace;border-left:2px solid #83cda6;padding:1rem .5rem 3rem}
+button{font:inherit;background:#a6e5bc;color:#10191b;padding:.5rem 1rem;border:none;cursor:pointer;margin-right:1rem}
+</style>
+<small>OFFLINE DEMO / OVERVIEW</small>
+<h1>A camera without an edge</h1>
+<p>Drag or swipe the scale. Try Shift + wheel or a two-finger horizontal scroll. The gold line marks your position.</p>
+<div id="strip" aria-hidden="true"></div>
+<p><button type="button">Pause</button><output></output></p>
+<script src="production.js"></script><script src="camera.js"></script>
+<script>
+const strip=document.querySelector('#strip'), button=document.querySelector('button');
+const ticks=Array.from({length:18},()=>strip.appendChild(document.createElement('span')));
+function paint(x){
+  ticks.forEach((tick,i)=>{
+    const mark=(Math.floor(x/32)+i-8)*32;
+    tick.textContent=mod(mark,cameraSettings.width);
+    tick.style.left=(strip.clientWidth/2+(mark-x)*2)+'px';
+  });
+  document.querySelector('output').value=Math.floor(x)+' / '+cameraSettings.width;
+}
+const camera=makeCamera(cameraSettings,paint);
+camera.bind(strip);
+let frameId, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, last=0;
+function label(){button.textContent=playing?'Pause':'Play'}
+function step(now){if(!playing)return;camera.frame(Math.min(.05,(now-last)/1000));last=now;frameId=requestAnimationFrame(step)}
+button.onclick=()=>{playing=!playing;label();if(playing)frameId=requestAnimationFrame(step);else cancelAnimationFrame(frameId)};
+paint(0);label();if(playing)frameId=requestAnimationFrame(step);else cancelAnimationFrame(frameId);
+</script>
+</html>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Explore Overview panning offline with a mouse, trackpad or touchscreen.
+- Test camera wrapping, automatic movement and vertical scrolling.
+- Refresh the public camera settings and release record after verified production changes.
+
 ## 1.1.0
 
 - Follow a player and an owner through four screenshots from the local simulation.
