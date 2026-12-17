@@ -1,0 +1,16 @@
+*
+!/.gitignore
+!/README.md
+!/SECURITY.md
+!/CHANGELOG.md
+!/policy.mjs
+!/demo.mjs
+!/policy.test.mjs
+!/wiki/
+!/wiki/Home.md
+!/wiki/Architecture.md
+!/wiki/Stop-decisions.md
+!/wiki/Release-process.md
+!/.github/
+!/.github/workflows/
+!/.github/workflows/check.yml

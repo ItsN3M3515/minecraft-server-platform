@@ -1,0 +1,19 @@
+# Architecture
+
+## Why the website runs separately
+
+Hosting the start button on the game machine would make it disappear exactly when someone needs it. A Cloudflare Worker serves the public application. D1 stores account information, permissions and action records. A small device on the local network stays awake to receive wake requests.
+
+## One start, three observations
+
+1. **Requested.** A signed-in player asks to start. The application resolves the website permissions and checks the reported state. A second request during startup can return `ALREADY_STARTING`.
+2. **Waking.** The local device polls for work and sends a wake signal to a fixed machine. Sending that signal only proves that an attempt was made.
+3. **Ready.** The host comes online, exchanges work and status with the application, and starts the game. Players still need a game-ready report before joining.
+
+The split introduces a delay and a failure mode. The website can be healthy while the game host is unreachable. Keeping status separate from requests makes that difference visible.
+
+## Where the demo stops
+
+The demo evaluates a single snapshot at step one. It cannot authenticate anyone, queue work, wake a device or verify readiness. Real player counts can change between a decision and execution. A static test cannot demonstrate that a shutdown is safe at execution time.
+
+[Next experiment](Stop-decisions.md) · [Home](Home.md)
