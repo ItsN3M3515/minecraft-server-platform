@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- Production deployments checked: 1. Refreshed the offline camera settings from the latest live assets.
+
 ## 1.2.1
 
 - Production deployments checked: 1. Refreshed the offline camera settings from the latest live assets.
