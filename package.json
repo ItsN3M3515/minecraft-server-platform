@@ -1,0 +1,19 @@
+{
+  "name": "minecraft-server-platform",
+  "version": "2.0.0",
+  "description": "A website to run a Minecraft server: exaroton, Pterodactyl hosts, this computer, or anything with RCON",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server/main.mjs start",
+    "go": "node server/main.mjs go",
+    "settings": "node server/main.mjs settings",
+    "setup": "node server/main.mjs setup",
+    "demo": "node server/main.mjs demo",
+    "password": "node server/main.mjs password",
+    "logins": "node server/main.mjs logins",
+    "test": "node --test"
+  }
+}

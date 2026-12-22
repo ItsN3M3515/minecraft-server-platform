@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="350" viewBox="0 0 1000 350" shape-rendering="crispEdges">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#233d3b"/><stop offset="1" stop-color="#627b56"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h1000v350H0z"/><path fill="#bbd28f" opacity=".65" d="M758 51h52v52h-52z"/><path fill="#b2c4a0" opacity=".18" d="M55 65h112v14H55zm65 14h150v14H120zm620 51h146v13H740z"/>
+<path fill="#405c47" d="M0 180h80v-28h67v-35h59v-28h73v44h55v30h80v31h70v-22h90v-36h83v-29h61v-30h65v44h55v38h80v23h82v168H0z"/>
+<path fill="#304a37" d="M0 240h84v-34h65v-25h68v-31h52v33h55v23h78v30h79v-23h88v-35h57v-33h60v40h66v30h62v27h106v108H0z"/>
+<path fill="#1b3028" d="M0 294h127v-23h81v-30h65v32h79v32h130v-27h90v-34h72v-27h68v41h88v27h85v-12h115v77H0z"/>
+<path fill="#13291f" d="M83 161h17v107H83zm-27 6h72v20H56zm10-22h52v22H66zm11-20h31v20H77zM866 184h18v131h-18zm-30 5h77v22h-77zm10-23h57v23h-57zm12-23h33v23h-33z"/>
+<path fill="#8ba76b" d="M149 206h68v5h-68zm420-28h57v5h-57zm-361 63h65v5h-65zm436-24h68v5h-68z"/>
+<!-- Original voxel blocks: grass tops, soil faces, and small terrain details. -->
+<path fill="#0b2119" opacity=".45" d="m607 295 86-45 94 45-86 45Z"/>
+<path fill="#678e46" d="m623 221 60-30 61 30-61 31Z"/>
+<path fill="#6b573d" d="m623 221 60 31v66l-60-31Z"/>
+<path fill="#4c402f" d="m683 252 61-31v66l-61 31Z"/>
+<path fill="#83a657" d="m623 221 60-30 16 8-60 30Z"/>
+<path fill="#759749" d="m623 221 60 31v10l-60-31Z"/>
+<path fill="#52723b" d="m683 252 61-31v10l-61 31Z"/>
+<path fill="#88704a" d="m631 247 13 6v10l-13-6Zm20 20 12 6v11l-12-6Z"/>
+<path fill="#706045" d="m699 272 13-6v11l-13 6Z"/>
+<path fill="#94b76a" d="m675 208 10-5 10 5-10 5Z"/>
+<path fill="#9bb578" d="M410 240h7v-11h4v11h6v5h-17zm127 25h6v-9h4v9h5v5h-15z"/>
+</svg>

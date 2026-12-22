@@ -4,10 +4,49 @@ permissions:
   contents: read
 jobs:
   policy:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node --test policy.test.mjs camera.test.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test
       - run: node demo.mjs
+  # The start files on a computer without Node.js: they download it, check it and open the demo.
+  start:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          set "PATH=C:\Windows\System32;C:\Windows"
+          where node && exit /b 1
+          start "" /b cmd /c "start.bat demo <nul >demo.log 2>&1"
+          curl.exe -fsS -o page.html --retry 60 --retry-delay 2 --retry-connrefused http://127.0.0.1:8790/
+          set "RESULT=%errorlevel%"
+          type demo.log
+          if not "%RESULT%"=="0" exit /b 1
+          .node\node.exe --version
+      - if: runner.os != 'Windows'
+        run: |
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          if command -v node; then exit 1; fi
+          sh start.sh demo >demo.log 2>&1 </dev/null &
+          curl -fsS -o page.html --retry 60 --retry-delay 2 --retry-connrefused http://127.0.0.1:8790/ || { cat demo.log; exit 1; }
+          cat demo.log
+          .node/bin/node --version

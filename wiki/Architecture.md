@@ -1,5 +1,17 @@
 # Architecture
 
+## Two editions
+
+| | The original | The edition in this repository |
+| --- | --- | --- |
+| Website | Cloudflare Worker | One Node.js program on your computer |
+| Accounts | D1 database | A SQLite file in `private` |
+| Game | One sleeping machine at home | This computer, exaroton, Pterodactyl or RCON |
+| Can wake a sleeping machine | Yes | No |
+| Pages and permission rules | The same | The same |
+
+In this edition, `site/` holds the pages and rules of the original, and `server/` holds what replaces the cloud: the program that serves them, the four connections to servers in `server/hosts/`, and the setup. It uses no packages from others. The rest of this page is about the original.
+
 ## Why the website runs separately
 
 Hosting the start button on the game machine would make it disappear exactly when someone needs it. A Cloudflare Worker serves the public application. D1 stores account information, permissions and action records. A small device on the local network stays awake to receive wake requests.

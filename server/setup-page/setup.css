@@ -1,0 +1,27 @@
+body.setup { background: url('/art/dirt.png') 0 0 / 64px; background-color: #1b1410; image-rendering: pixelated; }
+.setup main { display: block; width: min(640px, 100%); margin: 0 auto; padding: 32px 16px 64px; }
+.setup .mc-title { margin-bottom: 20px; }
+.setup [hidden] { display: none !important; }
+.setup .account-form { gap: 16px; align-items: stretch; }
+.setup .panel { display: flex; flex-direction: column; gap: 14px; }
+.setup .panel h2 { font-size: 22px; }
+.setup .panel > [data-host] { display: flex; flex-direction: column; gap: 14px; }
+.setup-hosts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+.setup-hosts legend { margin-bottom: 8px; padding: 0; }
+.setup-hosts label { position: relative; cursor: pointer; }
+.setup-hosts input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.setup-hosts span { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 6px 10px; text-align: center; color: #fff; font-size: 16px; text-shadow: 2px 2px 0 #333; border: 3px solid #000; background: linear-gradient(#0000004d, #0000004d), url('/art/stone.png') 0 0 / 64px; box-shadow: inset 3px 3px 0 #ffffff66, inset -3px -5px 0 #00000066; }
+.setup-hosts input:checked + span { background: #3c8527; }
+.setup-hosts input:hover + span { color: #ffff55; }
+.setup-hosts input:focus-visible + span { outline: 3px solid #1a1a1e; outline-offset: 2px; }
+.setup select { max-width: none; padding: 0 10px; color: #dedede; font: 500 16px Monocraft, monospace; background: #1a1a1e; border: 3px solid #000; }
+.setup input[aria-invalid=true], .setup select[aria-invalid=true] { border-color: #a11d10; }
+.setup small a, .setup-tick a { text-decoration: underline; }
+.setup-tick { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.setup-tick input { width: 24px; height: 24px; margin: 0; accent-color: #3c8527; }
+.setup details summary { min-height: 32px; cursor: pointer; text-decoration: underline; }
+.setup .account-line .mc-button { font-size: 15px; padding: 6px 12px; }
+.setup-note { padding: 12px 14px; color: #fff; background: #000; border: 3px solid #ff6b5e; overflow-wrap: anywhere; }
+.setup-note.good { border-color: #80ff20; }
+.setup-note:focus { outline: none; }
+@media (max-width: 480px) { .setup .account-line { flex-direction: column; } .setup .account-line input { flex: none; width: 100%; } .setup .mc-button.big { padding: 8px 20px; } }

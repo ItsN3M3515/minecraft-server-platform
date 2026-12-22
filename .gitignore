@@ -16,6 +16,9 @@
 !/.github/workflows/check.yml
 !/images/
 !/images/servers.png
+!/images/setup.png
+!/images/console.png
+!/images/leaderboard.png
 !/images/overview.png
 !/images/performance.png
 !/images/backups.png
@@ -25,3 +28,17 @@
 !/camera.test.mjs
 !/pan.html
 !/production.js
+!/LICENSE
+!/wiki/Your-own-server.md
+!/package.json
+!/site/
+!/site/**
+!/server/
+!/server/**
+!/test/
+!/test/**
+!/start.sh
+!/start.bat
+!/settings.bat
+!/.gitattributes
+/private/

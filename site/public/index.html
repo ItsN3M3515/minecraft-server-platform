@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-site="friends" data-sky="generating" data-page="servers">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Minecraft server panel.">
+  <title>Minecraft</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="world" aria-hidden="true">
+    <div id="sky"></div><div class="stars"></div><i class="sun"></i><i class="moon"></i>
+    <div class="layer far"></div><div class="clouds"></div><div class="layer mid"></div><canvas id="stage"></canvas>
+    <div class="rain"></div>
+  </div>
+  <div id="opening" class="opening" hidden role="status" aria-label="Loading">
+    <div class="opening-blocks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <span>Loading</span><div class="opening-track" aria-hidden="true"><i></i></div>
+  </div>
+  <div id="world-events" role="log" aria-label="World events" aria-live="polite"></div>
+  <div id="app" aria-busy="false"></div>
+  <noscript><link rel="stylesheet" href="./no-script.css"><p>This panel needs JavaScript.</p></noscript>
+</body>
+</html>

@@ -1,11 +1,13 @@
-# Operating a server that sleeps
+# Minecraft Server Platform
 
-A friend wants to play, the game host is asleep, and the owner is away. The website has to accept a request before the machine that will carry it out is even online.
+**Setting up the website?** Go to [Your own server](Your-own-server.md): every kind of server, letting friends in, and common problems.
 
-1. [Architecture](Architecture.md) follows a start request from the website to the game.
-2. [Stop decisions](Stop-decisions.md) walks through an experiment with two players online and a missing status report.
-3. [Panel walkthrough](Walkthrough.md) shows what a player sees and where the owner reviews backups.
+**Curious how it works?** The other pages follow the original installation, where the game host sleeps until a friend asks for it.
+
+1. [Walkthrough](Walkthrough.md) shows the pages of the website.
+2. [Architecture](Architecture.md) compares the original with the edition you can run, and follows a start request.
+3. [Stop decisions](Stop-decisions.md) walks through an experiment with two players online and a missing status report.
 4. [Operations](Operations.md) traces a world save and explains the limits of the monitoring signals.
-5. [Release process](Release-process.md) explains how to reproduce a published demo and understand its version.
+5. [Release process](Release-process.md) explains what a published version contains.
 
-The code examples run in a terminal from the main repository root. The wiki describes the private deployment at a high level. All demo inputs are synthetic.
+The idea to make it work with anyone's server is by [@tomastr15](https://github.com/tomastr15).
