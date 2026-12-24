@@ -1,15 +1,18 @@
 // The whole program: settings, login, pages and the three actions, over real HTTP.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import { after, before, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { passwordKey } from '../site/public/account.js';
 import { check, save } from '../server/config.mjs';
 import { startDemo } from '../server/demo.mjs';
+import { dataRoutes } from '../site/entrance/data-routes.mjs';
 import { createHostData } from '../site/entrance/demo-data.mjs';
 import { startReal } from '../server/start.mjs';
 import { Game, exarotonApi, makeServer } from './fake.mjs';
@@ -98,4 +101,27 @@ test('the demo console sends every line once', async () => {
   await execute({ op: 'command', text: 'list' });
   const next = await execute({ op: 'console', since: idle.cursor }); assert.equal(next.lines.length, 1); assert.match(next.lines[0], /list/);
   assert.equal((await execute({ op: 'console', since: '1-9999' })).reset, true);
+});
+
+test('the stall limit covers the upload, not the unpacking after it', async t => {
+  const limits = []; let socket = null;
+  const child = new EventEmitter(); child.stdin = new PassThrough(); child.stdout = new PassThrough();
+  const received = new Promise(resolve => { child.stdin.on('data', () => { limits.push(socket.timeout); }); child.stdin.on('end', resolve); });
+  child.stdout.on('end', () => setImmediate(() => child.emit('close', 0)));
+  const server = http.createServer((req, res) => {
+    socket = req.socket;
+    dataRoutes({ req, res, url: new URL(req.url, 'http://localhost'), route: 'world/upload', data: { stream: () => child }, security: {}, mayWrite: () => null, mayDownload: () => null,
+      send: (code, value) => { res.writeHead(code); res.end(JSON.stringify(value)); } });
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); });
+  const answer = new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: server.address().port, path: '/x?name=w.zip', method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': 9 } }, res => { res.resume(); resolve(res.statusCode); });
+    req.on('error', reject); req.end('123456789');
+  });
+  await received;
+  assert.deepEqual(limits, [120000], 'a stalled upload still ends');
+  assert.equal(socket.timeout, 0, 'a large world may take minutes to unpack');
+  child.stdout.end('{"ok":true}\n');
+  assert.equal(await answer, 200);
 });

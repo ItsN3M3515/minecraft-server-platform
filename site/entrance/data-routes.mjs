@@ -71,6 +71,7 @@ async function answer({ req, res, url, route, data, send, security, mayWrite, ma
     const child = data.stream(UPLOADS[route][1](q, size));
     if (!child) return send(400, { ok: false, error: 'INVALID_REQUEST' });
     req.socket.setTimeout(120000, () => req.socket.destroy());   // stalled uploads only; long ones are fine
+    req.once('end', () => req.socket.setTimeout(0));   // unpacking a world can take longer than that
     const result = await pipeUpload(child, req);
     res.setHeader('Connection', 'close');
     return send(result?.ok ? 200 : 409, result);
