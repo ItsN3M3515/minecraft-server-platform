@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- Production deployments checked: 1. Refreshed the offline camera settings from the latest live assets.
+
 ## 2.0.0
 
 The whole website is now here, and it works with your own server. Idea by [@tomastr15](https://github.com/tomastr15).
