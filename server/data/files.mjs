@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { gunzipSync } from 'node:zlib';
 import { Refused } from '../hosts/errors.mjs';
 import { HIDDEN, KEEP, SECRET_KEYS, join, redact, version } from './common.mjs';
@@ -47,14 +48,15 @@ export function filePages(x) {
       let content = data.subarray(0, MAX_TEXT).toString('utf8');
       if (secret(path)) content = content.replace(hidden, (_, key) => `${key}=${HIDDEN}`);
       if (redacted(path)) content = redact(content);
-      return { ...about, content, mtime, truncated: data.length > MAX_TEXT, editable: !packed && data.length <= MAX_TEXT && !redacted(path) && first(path) !== KEEP };
+      return { ...about, content, mtime, truncated: data.length > MAX_TEXT, editable: !packed && data.length <= MAX_TEXT && isUtf8(data) && !redacted(path) && first(path) !== KEEP };
     },
     async write({ path, content, mtime }) {
       path = clean(path);
       await guard(path);
       if (redacted(path) || first(path) === KEEP || path.endsWith('.gz') || content.includes('\0')) throw new Refused('EDIT_DENIED');
       const old = await x.files.read(path, MAX_TEXT);
-      if (!old) throw new Refused('EDIT_DENIED');
+      // Another encoding is shown with replacement marks; saving would keep those instead of the letters.
+      if (!old || !isUtf8(old)) throw new Refused('EDIT_DENIED');
       if (version(old) !== mtime) throw new Refused('FILE_CHANGED');
       if (secret(path)) {
         // Hidden secrets keep their stored value.

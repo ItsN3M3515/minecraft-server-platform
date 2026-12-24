@@ -61,6 +61,14 @@ for (const [kind, make] of Object.entries(makers)) describe(kind, () => {
     const list = await good('files', { path: '.panel-backups' }), copy = await good('read', { path: `.panel-backups/${list.entries[0].name}` }); assert.doesNotMatch(copy.content, /very-secret/); assert.equal(copy.downloadable, false);
     assert.equal((await ask('read', { path: '../../etc/passwd' })).ok, false);
   });
+  test('files: text in another encoding is shown, never saved back damaged', async () => {
+    const raw = Buffer.from('say=\u00a1Se\u00f1or!\n', 'latin1'), at = path.join(folder, 'config/old.properties'); writeFileSync(at, raw);
+    const seen = await good('read', { path: 'config/old.properties' }); assert.match(seen.content, /^say=/); assert.equal(seen.editable, false);
+    await refused('EDIT_DENIED', 'write', { path: 'config/old.properties', content: seen.content, mtime: seen.mtime }); assert.ok(readFileSync(at).equals(raw));
+    const settings = path.join(folder, 'server.properties'), had = readFileSync(settings), odd = Buffer.concat([had, Buffer.from('resource-pack-prompt=S\u00ed\n', 'latin1')]);
+    writeFileSync(settings, odd); await refused('EDIT_DENIED', 'settings-save', { values: { 'max-players': '30' }, mtime: (await good('settings')).mtime }); assert.ok(readFileSync(settings).equals(odd));
+    writeFileSync(settings, had);
+  });
   test('files: a new name or a deletion uncovers nothing', async () => {
     await refused('PATH_DENIED', 'file', { action: 'rename', path: 'server.properties', name: 'a.txt' });
     await refused('PATH_DENIED', 'file', { action: 'rename', path: 'logs', name: 'old' });
@@ -169,7 +177,7 @@ test('links inside a server folder lead nowhere', async () => {
 });
 
 test('the description of the server does not collect backslashes', () => {
-  // Minecraft writes the file again at every start, with a backslash before : = # ! and \\.
+  // Minecraft writes the file again at every start, with a backslash before : = # ! and \.
   const stored = 'motd=Hi\\: friends\\! \\u00A7a1\\\\2\\nSecond line\nlevel-seed=a\\\\b\n', shown = 'Hi: friends! \u00a7a1\\2\\nSecond line';
   assert.deepEqual({ ...readProperties(stored) }, { motd: shown, 'level-seed': 'a\\b' });
   const saved = setProperties(stored, { motd: `${shown}!`, 'level-seed': 'a\\b' });

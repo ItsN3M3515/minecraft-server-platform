@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { Refused } from '../hosts/errors.mjs';
 import { Byte } from './nbt.mjs';
 import { KEEP, levelOf, readProperties, setProperties, version } from './common.mjs';
@@ -21,6 +22,8 @@ export function readRules(nbt) {
 
 export function worldPages(x) {
   const settingsText = async () => { const t = await x.text('server.properties'); if (t === null) throw new Refused('SETTINGS_UNAVAILABLE'); return t; };
+  /** The text to change. In another encoding the other lines would be damaged. */
+  const settingsToChange = async () => { const data = await x.files.read('server.properties'); if (data === null) throw new Refused('SETTINGS_UNAVAILABLE'); if (!isUtf8(data)) throw new Refused('EDIT_DENIED'); return data.toString('utf8'); };
   async function saved(strict) {
     const text = await x.text('worlds.json');
     if (text === null) return {};
@@ -47,7 +50,7 @@ export function worldPages(x) {
     async settings() { const text = await settingsText(); return { properties: readProperties(text), mtime: version(text), running: await x.running() }; },
     async 'settings-save'({ values, mtime }) {
       if (!Object.entries(values).every(([k, v]) => ok(k, v))) throw new Refused('INVALID_SETTING');
-      const text = await settingsText();
+      const text = await settingsToChange();
       if (version(text) !== mtime) throw new Refused('FILE_CHANGED');
       const backup = await x.keepCopy('server.properties', Buffer.from(text)), next = setProperties(text, values);
       await x.files.put('server.properties', Buffer.from(next));
@@ -72,7 +75,7 @@ export function worldPages(x) {
       const values = { 'level-name': name };
       for (const k of PROFILE) if (target[k] !== '' || k === 'level-seed') { if (k !== 'level-seed' && !ok(k, target[k]) || /[\x00-\x1f\x7f]/.test(target[k])) throw new Refused('INVALID_WORLD'); values[k] = target[k]; }
       if (WORLD.test(now.name)) notes[now.name] = { ...notes[now.name], ...profile(now) };
-      const text = await settingsText();
+      const text = await settingsToChange();
       await x.keepCopy('server.properties', Buffer.from(text));
       await store(notes);
       await x.files.put('server.properties', Buffer.from(setProperties(text, values)));
