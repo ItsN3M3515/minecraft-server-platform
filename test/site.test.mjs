@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -49,6 +49,12 @@ test('setup asks, checks and saves; keys never appear on the screen', async () =
 test('settings that others can read, or that open the site to the network, are refused', async () => {
   if (process.platform !== 'win32') { chmodSync(path.join(home, 'config.json'), 0o644); await assert.rejects(startReal({ home }), /others can read/); chmodSync(path.join(home, 'config.json'), 0o600); }
   const good = { name: 'x', server: { host: 'local' } }; for (const bad of [{ listen: '0.0.0.0' }, { origin: 'http://a.example' }, { server: { host: 'demo' } }, { server: {} }]) assert.throws(() => check({ ...good, ...bad }));
+});
+test('what a cut-off backup left behind is gone after the next start', async () => {
+  const at = (...p) => path.join(home, 'backups', ...p); mkdirSync(at('work-a1B2c3/world'), { recursive: true });
+  for (const name of ['work-a1B2c3/world/level.dat', '0123456789abcdef.tar.gz.part', '0123456789abcdef.tar.gz', 'mine.txt']) writeFileSync(at(name), 'x');
+  await (await startReal({ home, step: 10, every: 200, log() {} })).close();
+  assert.deepEqual(readdirSync(path.join(home, 'backups')).sort(), ['0123456789abcdef.tar.gz', 'mine.txt']);
 });
 test('visitors see the site and nothing private', async () => {
   app = await startReal({ home, step: 10, every: 200, log() {} }); base = `http://127.0.0.1:${app.port}`;

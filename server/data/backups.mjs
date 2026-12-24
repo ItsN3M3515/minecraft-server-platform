@@ -129,6 +129,8 @@ export function backupPages(x, { folder, keep = 20, patience = 60, mods }) {
 
   return {
     make, workspace,
+    /** At the start: what a backup or a restore left behind when the website was cut off. */
+    async tidy() { for (const n of await readdir(folder).catch(() => [])) if (/^(?:[0-9a-f]{16}\.tar\.gz\.part|work-[A-Za-z0-9]{6})$/.test(n)) await rm(path.join(folder, n), { recursive: true, force: true }); },
     /** The website closes: a backup that is cut off here must not leave autosave off. */
     async close() { if (paused) await x.host.command('save-on').catch(() => x.log('AUTOSAVE IS STILL OFF. Type save-on in the console.')); },
     async backups() {
