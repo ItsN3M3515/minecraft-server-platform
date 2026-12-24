@@ -52,3 +52,15 @@ test('the console says when the host stops answering', async t => {
   await p.open('console');
   assert.equal(p.tag.textContent, 'NO ANSWER · LAST LOG');
 });
+
+test('unsaved text survives a redraw', async t => {
+  const p = page(t, { '/files': () => ({ ok: true, path: '', entries: [] }), '/files/content': () => ({ ok: true, path: 'a.txt', content: 'old text', editable: true, mtime: '1', size: 8 }) });
+  await p.open('files');
+  await p.click({ open: 'a.txt' });
+  p.type('new text');
+  await p.click({ delete: 'a.txt' });
+  assert.ok(/<textarea[^>]*>\nnew text</.test(p.el.innerHTML));
+  assert.equal(p.manage.dirty(), true);
+  await p.click({ do: 'file-close' });
+  assert.equal(p.manage.dirty(), false, 'discarded changes are gone');
+});

@@ -405,7 +405,7 @@ export function createManage({ source = null, token, example, online, link, onTa
   function editorView() {
     const f = S.files, file = f.file, w = can('files.write'), edit = file.editable && w;
     const body = file.tooLarge ? `<p>${size(file.size)}: too large to open here.</p>` : file.binary ? `<p>Binary file · ${size(file.size)}</p>`
-      : edit ? `<label class="visually-hidden" for="file-text">Contents of ${esc(file.path)}</label><textarea id="file-text" class="file-editor" spellcheck="false">${esc(file.content)}</textarea>`
+      : edit ? `<label class="visually-hidden" for="file-text">Contents of ${esc(file.path)}</label><textarea id="file-text" class="file-editor" spellcheck="false">\n${esc(f.dirty ? f.text : file.content)}</textarea>`
       : `<pre class="file-view">${esc(file.content)}</pre>`;
     return `<section class="panel">${heading(esc(file.path), edit ? (f.dirty ? 'UNSAVED CHANGES' : 'EDITABLE') : 'VIEW ONLY')}
       <div class="editor-bar"><button class="mc-button" data-do="file-close">${icon('arrow', 'back')} Back</button>${edit ? `<button class="mc-button" data-do="file-reload">${icon('refresh')} Reload</button><button class="mc-button primary" data-do="file-save" ${f.dirty ? '' : 'disabled'}>Save</button>` : ''}${w && file.downloadable ? `<a class="mc-button" href="${fileURL(file.path)}" download="${esc(file.path.split('/').pop())}">${icon('arrow', 'down')} Download</a>` : ''}${w ? `<button class="mc-button danger ${f.arm === file.path ? 'armed' : ''}" data-delete="${esc(file.path)}">${f.arm === file.path ? 'Delete?' : 'Delete'}</button>` : ''}</div>
@@ -437,7 +437,7 @@ export function createManage({ source = null, token, example, online, link, onTa
     const f = S.files; f.notice = ['info', 'Working…']; f.rename = null; f.mkdir = false; draw();
     const result = await call('/files/action', body);
     f.notice = result?.ok ? ['ok', describe(result)] : ['warn', message(result?.error)];
-    if (result?.ok && body.action === 'delete' && f.file?.path === body.path) f.file = null;
+    if (result?.ok && body.action === 'delete' && f.file?.path === body.path) { f.file = null; f.dirty = false; }
     if (f.file) draw(); else await loadFolder(f.path, true);
   }
   function deleteItem(path) {
@@ -1046,7 +1046,7 @@ export function createManage({ source = null, token, example, online, link, onTa
     if (d.world) { S.worlds.arm = d.world; S.worlds.notice = null; return draw(); }
     if (d.mod) return startJob({ file: d.mod, enabled: d.enable === 'true' }, '/mods', 'mods');
     const run = { 'console-retry': () => { S.console.error = null; mount(section, el); }, 'players-retry': loadPlayers, 'files-retry': () => loadFolder(S.files.path), 'mods-retry': () => { loadSimple('mods'); loadUpdates(); }, 'updates-retry': loadUpdates, 'plan-open': openPlan, 'plan-close': () => { S.updates.plan = null; draw(); }, 'update-go': installUpdate, 'update-auto': switchUpdates, 'backups-retry': () => loadSimple('backups'), 'settings-retry': () => loadSimple('settings'), 'rules-retry': () => { S.rules.error = null; drawRules(); loadRules(); },
-      'file-close': () => { if (S.files.dirty && !t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Discard changes?'; return; } S.files.file = null; S.files.notice = null; loadFolder(S.files.path); },
+      'file-close': () => { if (S.files.dirty && !t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Discard changes?'; return; } S.files.file = null; S.files.dirty = false; S.files.notice = null; loadFolder(S.files.path); },
       'file-reload': () => openFile(S.files.file.path), 'file-save': saveFile, 'restore-go': () => { const id = S.backups.arm; S.backups.arm = null; startJob({ id }, '/backups', 'backups'); }, 'restore-full': () => { const id = S.backups.arm; S.backups.arm = null; startJob({ id, full: true }, '/backups', 'backups'); }, 'restore-cancel': () => { S.backups.arm = null; draw(); },
       'leaderboard-retry': () => loadSimple('leaderboard'), 'leaderboard-all': () => { S.leaderboard.all = !S.leaderboard.all; draw(); },
       'worlds-retry': () => loadWorlds(), 'world-form-open': () => { S.worlds.form = true; S.worlds.notice = null; draw(); el.querySelector('#world-title')?.focus(); }, 'world-form-cancel': () => { S.worlds.form = false; draw(); },
@@ -1093,6 +1093,7 @@ export function createManage({ source = null, token, example, online, link, onTa
     if (event.target.dataset?.set) return editSetting(event.target.dataset.set, event.target.value);
     if (event.target.id === 'rules-filter') { S.rules.filter = event.target.value.slice(0, 40); return drawRules(); }
     if (event.target.dataset?.ruleInput) { const name = event.target.dataset.ruleInput, rule = S.rules.data?.rules.find(x => x.name === name); S.rules.drafts[name] = event.target.value; const b = el.querySelector(`[data-rule-apply="${name}"]`); if (b) b.hidden = event.target.value === String(rule?.value); return; }
+    if (event.target.id === 'file-text') S.files.text = event.target.value;
     if (event.target.id === 'file-text' && !S.files.dirty) { S.files.dirty = true; const tag = el.querySelector('.panel-heading .text-muted'); if (tag) tag.textContent = 'UNSAVED CHANGES'; const save = el.querySelector('[data-do=file-save]'); if (save) save.disabled = false; }
   }
   function onChange(event) {
