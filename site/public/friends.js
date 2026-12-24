@@ -215,6 +215,8 @@ export function createFriends({ example, onChange }) {
       return has('server.stop.players') || (has('server.stop.empty') && view.online === 0);
     },
     message: () => notice || action()?.text || '',
+    // Why the last press did nothing, for 15 seconds.
+    failure: () => sending ? null : notice,
     mode: () => sending || action()?.active ? 'busy' : me() ? 'ready' : 'readonly',
     connected: () => Boolean(me()),
     token: () => state?.me?.csrf || '',
@@ -226,7 +228,7 @@ export function createFriends({ example, onChange }) {
       sending = true; notice = 'Sending…'; onChange();
       try { state = await post('/api/action', { id: crypto.randomUUID(), kind, countdown: kind !== 'start' && view.online !== 0 }); notice = null; }
       catch (error) { notice = error.text || 'The site did not answer. Result unknown.'; }
-      finally { sending = false; onChange(); setTimeout(() => { notice = null; }, 15000); }
+      finally { sending = false; onChange(); const said = notice; if (said) setTimeout(() => { if (notice === said && !sending) { notice = null; onChange(); } }, 15000); }
     },
   };
 

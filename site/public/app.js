@@ -254,6 +254,7 @@ function controlGuide(state) {
   if (friends && mode === 'readonly') return ['muted', 'Not logged in'];
   if (friends && !friendsButtons().length) return ['muted', 'No server controls for your rank'];
   if (mode === 'busy') return ['info', controls.message()];
+  if (friends && controls.failure()) return ['warn', controls.failure()];
   const read = snapshot?.observedAt ? ` · checked ${localTime(snapshot.observedAt)}` : '';
   if (mode === 'locked') return ['warn', `Buttons locked: ${controls.message().replace(/\.$/, '')}. The server reads ${state.short.toLowerCase()}${read}.`];
   if (mode === 'readonly') return ['muted', controls.message()];

@@ -77,3 +77,27 @@ test('a job the website no longer knows is not shown as running', async t => {
   assert.ok(!/Loading backup/.test(p.el.innerHTML));
   assert.ok(/Result unknown/.test(p.el.innerHTML));
 });
+
+test("a friend's refused power action is said, then cleared", async t => {
+  const saved = { document: globalThis.document, location: globalThis.location, fetch: globalThis.fetch };
+  globalThis.document = { documentElement: { dataset: { site: 'friends' } }, activeElement: null, hidden: false };
+  globalThis.location = { search: '', hash: '' };
+  t.after(() => Object.assign(globalThis, saved));
+  const { createFriends } = await import('../site/public/friends.js');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const now = Date.now();
+  globalThis.fetch = async url => url.includes('/api/state')
+    ? { ok: true, status: 200, json: async () => ({ ok: true, now, me: { name: 'SampleFriend', csrf: 'x', permissions: ['server.start'] }, server: { state: 'stopped', heard: now }, action: null }) }
+    : { ok: false, status: 409, json: async () => ({ ok: false, error: 'BUSY', message: 'Another action is running.' }) };
+  let changes = 0;
+  const friends = createFriends({ example: false, onChange: () => { changes++; } });
+  await friends.refresh();
+  await friends.controls.request('start', { id: 'stopped', online: null });
+  assert.ok(friends.controls.failure(), 'the refusal has a text to show');
+  assert.equal(friends.controls.mode(), 'ready');
+  const before = changes;
+  t.mock.timers.tick(15000);
+  assert.equal(friends.controls.failure(), null);
+  assert.equal(changes, before + 1, 'the page redraws when the text ends');
+  assert.match(readFileSync(new URL('../site/public/app.js', import.meta.url), 'utf8'), /if \(friends && controls\.failure\(\)\) return \['warn', controls\.failure\(\)\]/);
+});
