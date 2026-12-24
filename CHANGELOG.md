@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.0.2
+
+Twelve fixes. No page gets a new design.
+
+**Worlds and backups**
+
+- Uploading a world over a damaged one (without `level.dat`) deleted the damaged world for good. It is now set aside first, and the page says where it is.
+- Closing the website during a backup could leave autosave off on exaroton, Pterodactyl and RCON servers. The website turns it on again before it closes. It cannot do that when it is killed outright.
+- Uploading a large world could show "failed" although it had worked.
+- A backup, restore or upload that was cut off left a large unfinished file or folder on the disk. It is removed at the next start of the website. Finished backups are not touched.
+- After a restart of the website, a backup or restore was shown as loading for ever. The page now says that the result is unknown.
+
+**Files and settings**
+
+- Text typed in a file could be lost when the page refreshed. It stays until you save or discard it. A first empty line is no longer lost either.
+- Saving a file with an older text encoding damaged its accented letters. Such files can now be read but not changed on the website. This includes changing settings when `server.properties` is one of them.
+- The server description showed extra backslashes, and every save added more.
+- Passwords in `server.properties` are now also hidden when the line is written with spaces or a colon. Before, everyone whose rank can open files could read them. By default those are the owner and co-owners.
+
+**Pages**
+
+- When the server's computer does not answer, pages say OLD READING instead of LIVE. The Console says NO ANSWER, LAST LOG.
+- When Start, Stop or Restart is refused, the reason is shown for 15 seconds.
+- The leaderboard showed 0 hours played for Minecraft versions before 1.17.
+
 ## 2.0.1
 
 - Production deployments checked: 1. Refreshed the offline camera settings from the latest live assets.
