@@ -17,7 +17,7 @@ export function playerBoard(stats) {
   const total = (g, match = () => true) => Object.entries(g).reduce((n, [k, v]) => n + (match(k) ? num(v) : 0), 0);
   const some = (g, ...names) => names.reduce((n, k) => n + num(g['minecraft:' + k]), 0);
   return { mined: total(mined), killedBy, killed, board: {
-    deaths: c('deaths'), playHours: tenth(c('play_time') / 72000), mobKills: c('mob_kills'), travelKm: tenth(travel(c) / 100000), jumps: c('jump'),
+    deaths: c('deaths'), playHours: tenth((c('play_time') || c('play_one_minute')) / 72000), mobKills: c('mob_kills'), travelKm: tenth(travel(c) / 100000), jumps: c('jump'),
     fallMeters: Math.round(c('fall_one_cm') / 100), creeperDeaths: some(killedBy, 'creeper'), cakeSlices: c('eat_cake_slice'),
     trades: c('traded_with_villager'), sleeps: c('sleep_in_bed'), itemsDropped: total(group('dropped')),
     diamonds: some(mined, 'diamond_ore', 'deepslate_diamond_ore'), blocksPlaced: total(used, k => !TOOLS.test(k) && !FOOD.test(k)),

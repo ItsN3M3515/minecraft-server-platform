@@ -9,6 +9,7 @@ import { connect } from '../server/config.mjs';
 import { createData } from '../server/data/index.mjs';
 import { readProperties, setProperties } from '../server/data/common.mjs';
 import { createLock } from '../server/lock.mjs';
+import { playerBoard } from '../server/data/boards.mjs';
 import { safeName, tar } from '../server/data/archive.mjs';
 import { folderFiles } from '../server/hosts/folder.mjs';
 import { ANNA, Game, close, exarotonApi, listen, makeServer, makeWorld, pingServer, pterodactylApi, rconServer } from './fake.mjs';
@@ -174,6 +175,11 @@ test('links inside a server folder lead nowhere', async () => {
     const host = connect({ host: 'local', folder, run: ['true'] });
     await assert.rejects(host.files.read('config/etc/hostname'), { code: 'PATH_DENIED' }); assert.equal((await host.files.entries('config')).some(e => e.name === 'etc'), false);
   } finally { rmSync(folder, { recursive: true }); }
+});
+
+test('hours played are counted on worlds from before 1.17 too', () => {
+  assert.equal(playerBoard({ 'minecraft:custom': { 'minecraft:play_one_minute': 144000 } }).board.playHours, 2);
+  assert.equal(playerBoard({ 'minecraft:custom': { 'minecraft:play_time': 72000, 'minecraft:play_one_minute': 144000 } }).board.playHours, 1);
 });
 
 test('the description of the server does not collect backslashes', () => {
