@@ -147,6 +147,10 @@ for (const [kind, make] of Object.entries(makers)) describe(kind, () => {
       const body = Buffer.concat(parts), up = await send({ op: 'world-upload', name: 'w.tar', size: body.length }, body); assert.equal(JSON.parse(up.out).ok, true, String(up.out));
       assert.equal((await good('leaderboard')).facts.worldDays, 99); assert.equal(readFileSync(path.join(folder, 'world/region/r.mca'), 'utf8'), 'theirs');
       const down = await send({ op: 'world-download' }); assert.match(JSON.parse(down.out.subarray(0, down.out.indexOf(10))).name, /^world-.*\.tar$/); assert.equal((down.out.length - down.out.indexOf(10) - 1) % 512, 0);
+      // A world folder without level.dat cannot be backed up, so it is moved aside, never removed.
+      rmSync(path.join(folder, 'world/level.dat')); writeFileSync(path.join(folder, 'world/region/r.mca'), 'only copy');
+      const again = JSON.parse((await send({ op: 'world-upload', name: 'w.tar', size: body.length }, body)).out); assert.equal(again.ok, true, again.error);
+      assert.equal(readFileSync(path.join(folder, again.kept, 'region/r.mca'), 'utf8'), 'only copy'); assert.equal(readFileSync(path.join(folder, 'world/region/r.mca'), 'utf8'), 'theirs');
     } finally { rmSync(other, { recursive: true }); }
   });
 });

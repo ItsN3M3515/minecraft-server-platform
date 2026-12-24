@@ -164,9 +164,15 @@ export function backupPages(x, { folder, keep = 20, patience = 60, mods }) {
         if (!await stat(path.join(world, 'level.dat')).catch(() => null)) throw new Refused('NOT_A_WORLD');
       }
       const level = await x.level();
-      const id = await x.exists(`${level}/level.dat`) ? await make({ kind: 'before-upload' }) : null;
-      await replace(world, level);
-      return { kept: id ? `backup ${id.slice(0, 8)}` : null };
+      if (await x.exists(`${level}/level.dat`)) {
+        const id = await make({ kind: 'before-upload' });
+        await replace(world, level);
+        return { kept: `backup ${id.slice(0, 8)}` };
+      }
+      // Without level.dat no backup can be made, so what is there is moved aside.
+      const kept = await x.exists(level) ? await x.keep(level, 'replaced') : null;
+      try { await replace(world, level); } catch (error) { if (kept && !await x.exists(level).catch(() => true)) await x.files.move(kept, level).catch(() => {}); throw error; }
+      return { kept };
     },
     /** The world as one .tar, sent while it is read. ready: called when the first bytes can go. */
     async worldDownload(ready, out) {

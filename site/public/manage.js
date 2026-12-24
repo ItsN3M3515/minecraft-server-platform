@@ -481,7 +481,7 @@ export function createManage({ source = null, token, example, online, link, onTa
     onTask(true);
     sendUpload('world', `/world/upload?name=${encodeURIComponent(file.name)}`, file, result => {
       onTask(false);
-      S.files.notice = result?.ok ? ['ok', `World replaced from ${file.name}. Previous world: ${result.kept}.`] : ['warn', message(result?.error)];
+      S.files.notice = result?.ok ? ['ok', `World replaced from ${file.name}.${result.kept ? ` Previous world: ${result.kept}.` : ''}`] : ['warn', message(result?.error)];
       if (section === 'files' && !S.files.file) loadFolder(S.files.path, true); else draw();
     });
   }
