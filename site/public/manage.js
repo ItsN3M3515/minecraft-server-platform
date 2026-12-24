@@ -175,7 +175,9 @@ export function createManage({ source = null, token, example, online, link, onTa
   const plain = (permission, data) => friends && (Boolean(data?.copy) || !source.has(permission));
   const readOnly = () => friends ? (example ? 'Example: nothing is sent' : 'Read-only for your rank') : 'Owner panel only';
   const heading = (title, tag) => `<div class="panel-heading"><h2>${title}</h2><span class="text-muted">${tag}</span></div>`;
-  const tag = (live, data) => example ? 'EXAMPLE DATA' : data?.copy ? source.tag() : live;
+  // The last answer stays on the page when a reload fails, but it is not LIVE any more.
+  const old = data => Boolean(data) && Object.values(S).some(s => s.data === data && s.error);
+  const tag = (live, data) => example ? 'EXAMPLE DATA' : data?.copy ? source.tag() : old(data) ? 'OLD READING' : live;
   const note = (text, tone = 'info') => text ? `<p class="manage-note note-${tone}" role="status">${icon(tone === 'warn' ? 'info' : 'check')}<span>${esc(text)}</span></p>` : '';
   const failure = (code, retry) => `<section class="panel empty-state">${icon('info', 'big-px')}<h2>${code === 'OWNER_ONLY' ? 'Owner panel only' : 'Could not read this page'}</h2><p>${esc(message(code))}</p>${code === 'OWNER_ONLY' ? '' : `<button class="mc-button" data-do="${retry}">${icon('refresh')} Try again</button>`}</section>`;
   const loading = text => `<section class="panel empty-state"><p class="eyebrow">HOST</p><h2>${text}</h2></section>`;
@@ -183,11 +185,11 @@ export function createManage({ source = null, token, example, online, link, onTa
   // Console ------------------------------------------------------------------
   const lineClass = line => /\/(WARN)\]/.test(line) ? 'warn' : /\/(ERROR|FATAL)\]/.test(line) ? 'error' : /joined the game|left the game/.test(line) ? 'join' : /\]: <[^>]+>/.test(line) ? 'chat' : '';
   const lineHTML = line => { const m = /^(\[\d\d:\d\d:\d\d\])\s?(.*)$/.exec(line); return `<div class="${lineClass(line)}"><span>${esc(m ? m[1] : '')}</span><code>${esc(m ? m[2] : line)}</code></div>`; };
+  const consoleState = c => c.error && c.lines.length ? 'No answer · last log' : c.running === null ? 'Reading…' : c.running ? 'Server on · live' : 'Server off · last log';
   function consoleView() {
     const c = S.console;
     if (c.error && !c.lines.length) return failure(c.error, 'console-retry');
-    const state = c.running === null ? 'Reading…' : c.running ? 'Server on · live' : 'Server off · last log';
-    return `<section class="panel console-panel">${heading('Server console', tag(state.toUpperCase()))}
+    return `<section class="panel console-panel">${heading('Server console', tag(consoleState(c).toUpperCase()))}
       <div class="console-output" id="console-log" role="log" aria-live="polite" aria-label="Server console">${c.lines.length ? c.lines.map(lineHTML).join('') : '<p>No log lines yet.</p>'}</div>
       <form class="console-input" id="console-form" autocomplete="off"><span>/</span><label class="visually-hidden" for="console-command">Minecraft console command</label><span class="ghost-wrap"><input id="console-command" maxlength="256" spellcheck="false" placeholder="${can('console.use') ? 'Minecraft command · Tab takes the grey guess' : readOnly()}" aria-describedby="console-hint" ${can('console.use') ? '' : 'disabled'}><span class="console-ghost" id="console-ghost" aria-hidden="true"></span></span><button class="mc-button" ${can('console.use') ? '' : 'disabled'}>Send ${icon('arrow')}</button></form>
       <div id="console-hint" class="console-hint" aria-live="polite"></div>
@@ -198,7 +200,7 @@ export function createManage({ source = null, token, example, online, link, onTa
     const c = S.console;
     const result = await call(`/console${c.cursor ? `?since=${encodeURIComponent(c.cursor)}` : ''}`);
     if (id !== mountId || section !== 'console') return;
-    if (!result?.ok) { c.error = result?.error || 'NETWORK'; if (!c.lines.length) draw(); }
+    if (!result?.ok) { c.error = result?.error || 'NETWORK'; const head = el.querySelector('.panel-heading .text-muted'); if (!c.lines.length) draw(); else if (head) head.textContent = tag(consoleState(c).toUpperCase()); }
     else {
       const first = c.running === null || c.error;
       c.error = null; c.cursor = result.cursor; c.running = result.running;
@@ -389,7 +391,7 @@ export function createManage({ source = null, token, example, online, link, onTa
     };
     const toolbar = w ? `<div class="editor-bar"><label class="mc-button ${f.upload ? 'disabled' : ''}">${icon('arrow', 'up')} Upload file<input type="file" id="upload-input" class="visually-hidden" ${f.upload ? 'disabled' : ''}></label><button class="mc-button" data-do="mkdir-open">${icon('folder')} New folder</button><button class="mc-button" data-do="files-refresh">${icon('refresh')} Refresh</button></div>
       ${f.mkdir ? `<form class="inline-form" id="mkdir-form" autocomplete="off"><label class="visually-hidden" for="mkdir-input">Folder name</label><input id="mkdir-input" maxlength="255" placeholder="Folder name" spellcheck="false"><button class="mc-button small primary">Create</button><button type="button" class="mc-button small" data-do="mkdir-cancel">Cancel</button></form>` : ''}` : '';
-    return `<section class="panel">${heading('Server files', tag('LIVE · HOST'))}${toolbar}${confirmBox('file')}${uploadSlot('file')}${note(f.notice?.[1], f.notice?.[0])}<nav class="crumbs" aria-label="Folder">${crumbs}</nav>
+    return `<section class="panel">${heading('Server files', tag('LIVE · HOST', f.data))}${toolbar}${confirmBox('file')}${uploadSlot('file')}${note(f.notice?.[1], f.notice?.[0])}<nav class="crumbs" aria-label="Folder">${crumbs}</nav>
       <div class="file-list">${f.data.path ? `<button class="file-row" data-dir="${esc(parts.slice(0, -1).join('/'))}"><span class="slot">${icon('arrow', 'up')}</span><span class="file-name">Up one folder</span></button>` : ''}${f.data.entries.map(row).join('') || '<p class="text-muted list-empty">Empty folder.</p>'}</div>
       ${f.data.truncated ? '<p class="text-muted">First 600 entries shown.</p>' : ''}</section>
       ${friends && !source.has('worlds.manage') ? '' : worldView()}`;
@@ -525,7 +527,7 @@ export function createManage({ source = null, token, example, online, link, onTa
       ${waitingText(p.waiting)}${p.unknown.length ? note(`Not on Modrinth: ${p.unknown.join(', ')}`) : ''}
       ${p.set ? `${d.running ? note('Locked: server on', 'warn') : ''}<div class="confirm-buttons"><button class="mc-button" data-do="plan-close">Not now</button><button class="mc-button primary" data-do="update-go" ${w && !d.running ? '' : 'disabled'}>Install now</button></div>` : ''}</div>`;
     const past = d.history.slice(0, 5).map(h => { const list = changeList(h); return `<li><strong>${shortWhen(h.time)}</strong> ${EVENT[h.event] || '?'}${h.by === 'now' ? ' (Update now)' : ''}${list ? `<details><summary>Changes</summary><ul>${list}</ul></details>` : ''}</li>`; }).join('');
-    return `<section class="panel updates-panel">${heading('Updates', tag(`MINECRAFT ${esc(d.version ?? '?')}`))}
+    return `<section class="panel updates-panel">${heading('Updates', tag(`MINECRAFT ${esc(d.version ?? '?')}`, d))}
       <div class="allowlist-switch"><span>Automatic updates</span><button type="button" id="update-auto" class="mc-button small toggle ${d.auto ? 'on' : ''}" data-do="update-auto" aria-pressed="${d.auto === true}" aria-label="Automatic updates" ${w ? '' : 'disabled'}>${d.auto === null ? '?' : d.auto ? 'ON' : 'OFF'}</button></div>
       ${d.busy && !busy() ? note('Update running') : ''}${d.untested ? note('Last update: not started yet') : ''}
       ${p || u.checking ? '' : d.state?.ok ? waitingText(d.state.waiting) : note('Last check failed', 'warn')}
@@ -609,7 +611,7 @@ export function createManage({ source = null, token, example, online, link, onTa
     const w = can('backups.create') && !busy(), last = d.history?.[0];
     const recent = last && Date.now() - Date.parse(last.time) < 7 * 86400000 ? note(`${last.mode === 'auto' ? 'Automatic restore' : 'Restore'} ${when(last.time)}: ${last.result}${last.snapshot && last.snapshot !== '-' ? ` (${last.snapshot})` : ''}.`, last.mode === 'auto' ? 'warn' : 'info') : '';
     const damage = d.damage?.length ? note(`Damaged chunks in the log: ${d.damage[d.damage.length - 1]}.`, 'warn') : '';
-    return `<section class="panel">${heading('Backups', tag(`${d.snapshots.length} RESTORE POINTS`))}
+    return `<section class="panel">${heading('Backups', tag(`${d.snapshots.length} RESTORE POINTS`, d))}
       <form class="editor-bar backup-form" id="backup-form" autocomplete="off"><input id="backup-label" maxlength="40" placeholder="Name (optional)" aria-label="Backup name (optional)" spellcheck="false" ${w ? '' : 'disabled'}><button class="mc-button primary" ${w ? '' : 'disabled'}>${icon('archive')} Back up now</button></form>
       ${jobNote()}${note(b.notice?.[1], b.notice?.[0])}${updateNote(d.update)}${recent}${damage}${d.running ? note('Locked: server on', 'warn') : ''}
       <div class="file-list">${d.snapshots.map(backupRow).join('')}</div>
@@ -945,8 +947,8 @@ export function createManage({ source = null, token, example, online, link, onTa
     const facts = `<dl class="server-facts">${fact('World age', f.worldDays == null ? '?' : `${number(f.worldDays)} in-game days`)}${fact('Players with stats', number(f.players))}${fact('Deaths, everyone', number(f.deaths))}${fact('Blocks mined', number(f.blocksMined))}${fact('Hours played, everyone', number(f.playHours))}${fact('Distance travelled', `${number(f.travelKm)} km`)}${fact('Top killer', mob(f.topKiller))}${fact('Mobs killed, everyone', count(f.mobKills))}${fact('Most hunted mob', mob(f.mostHunted))}${fact('Diamonds mined, everyone', count(f.diamonds))}${fact('Items crafted, everyone', count(f.itemsCrafted))}${fact('Hearts lost, everyone', count(f.heartsLost))}</dl>`;
     const boards = l.all ? BOARDS : dailyBoards(d.players);
     const groups = l.all ? [...new Set(BOARDS.map(b => b[0]))].map(g => `<h3 class="board-group">${g}</h3><div class="boards">${BOARDS.filter(b => b[0] === g).map(b => podium(b, d.players)).join('')}</div>`).join('') : `<div class="boards">${boards.map(b => podium(b, d.players)).join('')}</div>`;
-    return `<section class="panel">${heading('Server facts', tag('LIVE · THIS WORLD'))}${facts}</section>
-      <section class="panel leaderboard-panel">${heading(l.all ? 'All leaderboards' : "Today's leaderboards", tag(l.all ? `${BOARDS.length} BOARDS` : 'CHANGES DAILY'))}
+    return `<section class="panel">${heading('Server facts', tag('LIVE · THIS WORLD', d))}${facts}</section>
+      <section class="panel leaderboard-panel">${heading(l.all ? 'All leaderboards' : "Today's leaderboards", tag(l.all ? `${BOARDS.length} BOARDS` : 'CHANGES DAILY', d))}
       ${d.players.length ? '' : note('No stats in this world.', 'info')}
       ${groups}<div class="editor-bar"><button class="mc-button" data-do="leaderboard-all">${l.all ? "Show today's six" : `Show all ${BOARDS.length}`}</button></div></section>`;
   }
