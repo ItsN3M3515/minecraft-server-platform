@@ -90,6 +90,7 @@ const MESSAGES = {
   GAMERULES_UNAVAILABLE: 'The game rules file could not be read.',
   BACKUP_UNREADABLE: 'That backup could not be read for comparison.',
   INVALID_COMMAND: 'Commands are one line of up to 256 characters.',
+  JOB_LOST: 'The website restarted. Result unknown.',
   ACTION_TIMEOUT: 'The host took too long to answer. Result unknown.',
   OWNER_ONLY: 'Preview: no server connection.',
   NETWORK: 'Could not reach the host. It may be asleep or offline.',
@@ -634,6 +635,8 @@ export function createManage({ source = null, token, example, online, link, onTa
     while (job?.status === 'running') {
       await new Promise(resolve => setTimeout(resolve, 3000));
       const result = await call('/jobs'); if (result?.job) job = result.job;
+      // The website restarted and forgot the job: say so instead of waiting for ever.
+      else if (result?.job === null) job = { ...job, status: 'failed', error: 'JOB_LOST', finishedAt: new Date().toISOString() };
       if (section === owner) draw();
     }
     onTask(false);

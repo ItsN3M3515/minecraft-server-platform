@@ -64,3 +64,16 @@ test('unsaved text survives a redraw', async t => {
   await p.click({ do: 'file-close' });
   assert.equal(p.manage.dirty(), false, 'discarded changes are gone');
 });
+
+test('a job the website no longer knows is not shown as running', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const p = page(t, { '/backups': () => ({ ok: true, running: false, snapshots: [{ id: 'aaaaaaaa', time: '2026-12-20T00:00:00Z' }], history: [], damage: [] }),
+    'POST /backups': () => ({ ok: true, job: { op: 'backup-restore', target: 'aaaaaaaa', status: 'running', startedAt: new Date().toISOString() } }), '/jobs': () => ({ job: null }) });
+  await p.open('backups');
+  p.click({ restore: 'aaaaaaaa' });
+  await p.click({ do: 'restore-go' });
+  assert.ok(/Loading backup aaaaaaaa…/.test(p.el.innerHTML));
+  t.mock.timers.tick(3000); await settle();
+  assert.ok(!/Loading backup/.test(p.el.innerHTML));
+  assert.ok(/Result unknown/.test(p.el.innerHTML));
+});
