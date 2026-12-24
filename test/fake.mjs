@@ -90,7 +90,11 @@ export async function exarotonApi(game, { key = 'k', server = 'srv1' } = {}) {
   const api = http.createServer(async (req, res) => {
     const data = await body(req), ok = d => res.end(JSON.stringify({ success: true, error: null, data: d })), no = code => { res.writeHead(code).end('{"success":false,"error":"no"}'); };
     if (req.headers.authorization !== `Bearer ${key}`) return no(403);
-    if (req.method === 'GET' && ++seen.limited % 40 === 0) { res.writeHead(429, { 'Retry-After': '0.01' }).end(); return; }
+    // Every 40th reading is refused, to test that it is asked again. The website never repeats a
+    // start or stop, so refusing one of those would fail a test by chance.
+    const isPowerRequest = /\/(start|stop)\/$/.test(req.url);
+    const isReading = req.method === 'GET' && !isPowerRequest;
+    if (isReading && ++seen.limited % 40 === 0) { res.writeHead(429, { 'Retry-After': '0.01' }).end(); return; }
     if (req.url === '/v1/servers/') return ok([{ id: server, name: 'Exa', address: 'exa.exaroton.me' }]);
     const p = req.url.replace(`/v1/servers/${server}`, '');
     if (p === '') return ok({ status: S[game.state], players: { max: 20, count: game.players.length, list: game.players }, software: { name: 'Fabric', version: '1.21.4' } });
