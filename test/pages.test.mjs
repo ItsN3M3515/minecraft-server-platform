@@ -120,7 +120,9 @@ for (const [kind, make] of Object.entries(makers)) describe(kind, () => {
     await refused('SERVER_RUNNING', 'backup-restore', { id: 'ab' });
     if (side.game) {   // the save is never confirmed: no backup, and autosave comes back on
       side.game.mute = true; const had = (await good('backups')).snapshots.length;
-      await refused('SAVE_TIMEOUT', 'backup-now', {}); side.game.mute = false;
+      await refused('SAVE_TIMEOUT', 'backup-now', {});
+      const from = side.game.heard.length, busy = ask('backup-now', {}); while (!side.game.heard.slice(from).includes('save-off')) await wait(10);
+      await data.close(); assert.equal(side.game.heard.at(-1), 'save-on', 'the website closed during a backup'); assert.equal((await busy).error, 'SAVE_TIMEOUT'); side.game.mute = false;
       assert.equal(side.game.heard.at(-1), 'save-on'); assert.equal((await good('backups')).snapshots.length, had);
     }
   });

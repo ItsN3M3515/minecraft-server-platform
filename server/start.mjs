@@ -14,5 +14,5 @@ export async function startReal({ home = HOME, log = console.error, step, every 
   // The site is up even while the server's host is not; the names follow when it answers.
   void data.learn().catch(() => {});
   const app = await startApp({ config, keys: await keys(home), db, host, data, lock, log, step, every });
-  return { ...app, db, async close() { await app.close(); db.close(); }, address: config.origin ?? `http://${config.listen === '::1' ? '[::1]' : config.listen}:${app.port}/` };
+  return { ...app, db, async close() { await data.close(); await app.close(); db.close(); }, address: config.origin ?? `http://${config.listen === '::1' ? '[::1]' : config.listen}:${app.port}/` };
 }

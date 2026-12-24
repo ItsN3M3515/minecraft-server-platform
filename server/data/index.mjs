@@ -136,7 +136,7 @@ export function createData({ host, lock, folder, keep, patience, log = console.e
   }
   return {
     execute, stream, cannot: [...new Set([...(host.cannot ?? []), ...(withFiles ? [] : NEEDS_FILES)])], about: () => about,
-    learn,
+    learn, close: async () => { await backups?.close(); },
     async readStatus() {
       if (!measured || Date.now() - measured.at > 10000) { const at = Date.now(); measured = { at, value: measure() }; measured.value.catch(() => { measured = null; }); }
       return { observedAt: new Date(measured.at).toISOString(), metrics: await measured.value };

@@ -35,18 +35,19 @@ export function backupPages(x, { folder, keep = 20, patience = 60, mods }) {
     return { mods: jars.filter(m => m.enabled).map(m => m.file), disabled: jars.filter(m => !m.enabled).map(m => m.file), properties: props, level, loader, version: data?.Version?.Name ?? null,
       days: Number.isSafeInteger(data?.Time) ? Math.floor(data.Time / 24000) : null, rules: rules && Object.fromEntries(rules.map(r => [r.name, r.value])), players: (await known(x)).map(p => p.name).sort() };
   }
+  let paused = false;
   /** While people play, the world is written down first and autosave waits until the copy is done. */
   async function still(work) {
     const state = await x.state();
     if (state === 'offline') { await x.mustBeOff(); return work(); }
     if (state !== 'online') throw new Refused(state === 'unknown' ? 'STATUS_UNKNOWN' : 'ACTION_IN_PROGRESS');
     try {
-      await x.host.command('save-off');
+      paused = true; await x.host.command('save-off');
       if (!await x.confirmed('save-all flush', /^Saved the game$/, patience)) throw new Refused('SAVE_TIMEOUT');
       return await work();
     } finally {
-      for (let turn = 1; ; turn++) try { await x.host.command('save-on'); break; } catch (error) {
-        if (await x.state().catch(() => 'unknown') === 'offline') break;
+      for (let turn = 1; ; turn++) try { await x.host.command('save-on'); paused = false; break; } catch (error) {
+        if (await x.state().catch(() => 'unknown') === 'offline') { paused = false; break; }
         if (turn === 4) { x.log('AUTOSAVE IS STILL OFF. Type save-on in the console.'); throw new Refused('AUTOSAVE_OFF'); }
         await new Promise(ok => setTimeout(ok, 2000 * turn));
       }
@@ -128,6 +129,8 @@ export function backupPages(x, { folder, keep = 20, patience = 60, mods }) {
 
   return {
     make, workspace,
+    /** The website closes: a backup that is cut off here must not leave autosave off. */
+    async close() { if (paused) await x.host.command('save-on').catch(() => x.log('AUTOSAVE IS STILL OFF. Type save-on in the console.')); },
     async backups() {
       return { snapshots: (await notes()).map(({ side: _, ...n }) => ({ ...n, id: n.id.slice(0, 8), keep: Boolean(n.label) })), running: await x.running(), history: [], update: null, damage: [], auto: false };
     },
