@@ -62,6 +62,11 @@ for (const [kind, make] of Object.entries(makers)) describe(kind, () => {
     const list = await good('files', { path: '.panel-backups' }), copy = await good('read', { path: `.panel-backups/${list.entries[0].name}` }); assert.doesNotMatch(copy.content, /very-secret/); assert.equal(copy.downloadable, false);
     assert.equal((await ask('read', { path: '../../etc/passwd' })).ok, false);
   });
+  test('files: a password written another way stays hidden too', async () => {
+    const at = path.join(folder, 'config/copy of server.properties'), text = 'motd=A\n rcon.password = first-secret\nmanagement-server-secret: second-secret\n'; writeFileSync(at, text);
+    const seen = await good('read', { path: 'config/copy of server.properties' }); assert.doesNotMatch(seen.content, /secret$/m);
+    await good('write', { path: 'config/copy of server.properties', content: seen.content.replace('motd=A', 'motd=B'), mtime: seen.mtime }); assert.equal(readFileSync(at, 'utf8'), text.replace('motd=A', 'motd=B'));
+  });
   test('files: text in another encoding is shown, never saved back damaged', async () => {
     const raw = Buffer.from('say=\u00a1Se\u00f1or!\n', 'latin1'), at = path.join(folder, 'config/old.properties'); writeFileSync(at, raw);
     const seen = await good('read', { path: 'config/old.properties' }); assert.match(seen.content, /^say=/); assert.equal(seen.editable, false);

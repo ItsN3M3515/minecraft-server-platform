@@ -14,7 +14,8 @@ const redacted = path => REDACTED.includes(first(first(path) === KEEP ? path.spl
 const clean = path => path.split('/').filter(Boolean).join('/');
 /** server.properties and its copies hold the RCON password. */
 const secret = path => path.split('/').at(-1).toLowerCase().includes('server.properties');
-const hidden = new RegExp(`^(${SECRET_KEYS.map(k => k.replaceAll('.', '\\.')).join('|')})=(.+)$`, 'gm');
+/** Java also reads "key = value" and "key: value". */
+const hidden = new RegExp(`^([ \\t\\f]*(${SECRET_KEYS.map(k => k.replaceAll('.', '\\.')).join('|')})[ \\t\\f]*[=:][ \\t\\f]*)(.+)$`, 'gm');
 const editable = path => TEXT.test(path) && !redacted(path) && first(path) !== KEEP;
 export const downloadable = path => !secret(path) && !redacted(path);
 
@@ -46,7 +47,7 @@ export function filePages(x) {
       if (packed) try { data = gunzipSync(data, { maxOutputLength: 64 << 20 }); } catch { return { ...about, binary: true }; }
       if (data.subarray(0, 8192).includes(0)) return { ...about, binary: true };
       let content = data.subarray(0, MAX_TEXT).toString('utf8');
-      if (secret(path)) content = content.replace(hidden, (_, key) => `${key}=${HIDDEN}`);
+      if (secret(path)) content = content.replace(hidden, (_, start) => start + HIDDEN);
       if (redacted(path)) content = redact(content);
       return { ...about, content, mtime, truncated: data.length > MAX_TEXT, editable: !packed && data.length <= MAX_TEXT && isUtf8(data) && !redacted(path) && first(path) !== KEEP };
     },
@@ -60,8 +61,8 @@ export function filePages(x) {
       if (version(old) !== mtime) throw new Refused('FILE_CHANGED');
       if (secret(path)) {
         // Hidden secrets keep their stored value.
-        const stored = new Map([...old.toString('utf8').matchAll(hidden)].map(m => [m[1], m[2]]));
-        content = content.replace(hidden, (line, key, value) => value.trim() === HIDDEN ? `${key}=${stored.get(key) ?? ''}` : line);
+        const stored = new Map([...old.toString('utf8').matchAll(hidden)].map(m => [m[2], m[3]]));
+        content = content.replace(hidden, (line, start, key, value) => value.trim() === HIDDEN ? start + (stored.get(key) ?? '') : line);
       }
       if (path.endsWith('.json')) try { JSON.parse(content); } catch { throw new Refused('INVALID_JSON'); }
       const backup = await x.keepCopy(path, old), data = Buffer.from(content);
