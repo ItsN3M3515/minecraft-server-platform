@@ -13,19 +13,25 @@ export const stamp = () => new Date().toISOString().replace(/[-:]/g, '').replace
 /** Not every host tells when a file changed, so its content is its version. */
 export const version = data => BigInt('0x' + createHash('sha256').update(data).digest('hex').slice(0, 16)).toString();
 export const redact = text => text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').replace(/\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b/g, '(address hidden)').replace(/\[\/[0-9a-fA-F:%.]+\]/g, '[/hidden]');
+/** Minecraft writes : = # ! and \ behind a backslash. A line break stays the two characters \n, as it is typed in the form. */
+const unescape = value => value.replace(/\\(u[0-9a-fA-F]{4}|.)/g, (whole, code) => {
+  const char = code.length > 1 ? String.fromCharCode(parseInt(code.slice(1), 16)) : code;
+  return 'nrtf'.includes(code) || char < ' ' ? whole : char;
+});
+const escape = value => value.replace(/\\(?![nrtf])/g, '\\\\');
 export function readProperties(text) {
   const out = {};
   for (const line of text.split(/\r?\n/)) {
     const at = line.indexOf('=');
     if (at < 0 || /^\s*#/.test(line)) continue;
     const key = line.slice(0, at).trim();
-    if (key !== '__proto__') out[key] = SECRET_KEYS.includes(key) && line.slice(at + 1) ? HIDDEN : line.slice(at + 1);
+    if (key !== '__proto__') out[key] = SECRET_KEYS.includes(key) && line.slice(at + 1) ? HIDDEN : unescape(line.slice(at + 1));
   }
   return out;
 }
 export function setProperties(text, values) {
   for (const [key, value] of Object.entries(values)) {
-    const line = `${key}=${value.replaceAll('\\', '\\\\')}`, old = new RegExp(`^${key.replace(/[.]/g, '\\.')}=.*$`, 'm');
+    const line = `${key}=${escape(value)}`, old = new RegExp(`^${key.replace(/[.]/g, '\\.')}=.*$`, 'm');
     text = old.test(text) ? text.replace(old, () => line) : `${text.replace(/\n+$/, '')}\n${line}\n`;
   }
   return text;

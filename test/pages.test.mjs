@@ -7,6 +7,7 @@ import { after, before, describe, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { connect } from '../server/config.mjs';
 import { createData } from '../server/data/index.mjs';
+import { readProperties, setProperties } from '../server/data/common.mjs';
 import { createLock } from '../server/lock.mjs';
 import { safeName, tar } from '../server/data/archive.mjs';
 import { folderFiles } from '../server/hosts/folder.mjs';
@@ -165,6 +166,14 @@ test('links inside a server folder lead nowhere', async () => {
     const host = connect({ host: 'local', folder, run: ['true'] });
     await assert.rejects(host.files.read('config/etc/hostname'), { code: 'PATH_DENIED' }); assert.equal((await host.files.entries('config')).some(e => e.name === 'etc'), false);
   } finally { rmSync(folder, { recursive: true }); }
+});
+
+test('the description of the server does not collect backslashes', () => {
+  // Minecraft writes the file again at every start, with a backslash before : = # ! and \\.
+  const stored = 'motd=Hi\\: friends\\! \\u00A7a1\\\\2\\nSecond line\nlevel-seed=a\\\\b\n', shown = 'Hi: friends! \u00a7a1\\2\\nSecond line';
+  assert.deepEqual({ ...readProperties(stored) }, { motd: shown, 'level-seed': 'a\\b' });
+  const saved = setProperties(stored, { motd: `${shown}!`, 'level-seed': 'a\\b' });
+  assert.match(saved, /^motd=Hi: friends! \u00a7a1\\\\2\\nSecond line!$/m); assert.deepEqual({ ...readProperties(saved) }, { motd: `${shown}!`, 'level-seed': 'a\\b' });
 });
 
 test('names that mean something else on Windows never leave the folder', async () => {
