@@ -1,0 +1,356 @@
+/* The world card with its floating map, the portals and the full map page. */
+
+/* ---- World card ---- */
+
+.world-body {
+  display: grid;
+  grid-template-columns: minmax(170px, 300px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.map-frame {
+  padding: 8px;
+  background: #8b8b8b;
+  box-shadow:
+    inset 4px 4px 0 #373737,
+    inset -4px -4px 0 #fff;
+}
+
+#chunk-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.world-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.world-line {
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.world-hint {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--gui-muted);
+}
+
+.world-hint .px {
+  width: 12px;
+  margin-top: 3px;
+}
+
+@media (max-width: 640px) {
+  .world-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map-frame {
+    max-width: 280px;
+  }
+}
+
+/* ---- Floating piece of land ---- */
+
+.map-stage {
+  cursor: pointer;
+}
+
+.map-stage:hover .map-open-label {
+  color: #315c17;
+  text-decoration: underline;
+}
+
+.map-open-label {
+  position: absolute;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.map-open-label .px {
+  width: 14px;
+}
+
+.map-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 264px;
+  perspective: 1000px;
+}
+
+.map-slab {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  transform-style: preserve-3d;
+  animation: slab-float 4.6s ease-in-out infinite alternate;
+}
+
+@keyframes slab-float {
+  from {
+    transform: translateY(-10px) rotateX(58deg) rotateZ(-42deg);
+  }
+
+  to {
+    transform: translateY(6px) rotateX(55deg) rotateZ(-38deg);
+  }
+}
+
+.map-slab canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.slab {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 34px;
+  background: url('../art/strata.png') 0 0 / 48px auto;
+  image-rendering: pixelated;
+  transform-origin: top left;
+}
+
+.slab.a {
+  top: 100%;
+  transform: rotateX(-90deg);
+  filter: brightness(.82);
+}
+
+.slab.b {
+  top: 0;
+  transform: rotateZ(90deg) rotateX(-90deg);
+  filter: brightness(.6);
+}
+
+@media (max-width: 640px) {
+  .map-stage {
+    height: 230px;
+  }
+}
+
+/* ---- Portals ---- */
+
+.dimensions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.portal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 120px;
+  padding: 6px 8px;
+  color: #fff;
+  background: #212121;
+  border: 3px solid #000;
+  box-shadow: inset 2px 2px 0 #555;
+}
+
+.portal small {
+  display: block;
+  color: #b6b6b6;
+  font-size: 14px;
+}
+
+.portal-tile {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #000;
+  background-size: 12px 12px;
+}
+
+.portal.overworld .portal-tile {
+  background: linear-gradient(#6fb03f 0 32%, #5f432d 0 100%);
+}
+
+.portal.nether .portal-tile {
+  background-image: repeating-linear-gradient(135deg, #5b2594 0 6px, #a24bdc 6px 12px);
+  background-size: 34px 34px;
+  animation: portal 3.2s linear infinite;
+}
+
+.portal.end .portal-tile {
+  position: relative;
+  background: #d8d3a0;
+}
+
+.portal.end .portal-tile::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: #06090f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' shape-rendering='crispEdges'%3E%3Crect x='2' y='3' width='2' height='2' fill='%235eead4'/%3E%3Crect x='12' y='1' width='1' height='1' fill='%23e6fffa'/%3E%3Crect x='8' y='9' width='2' height='2' fill='%232dd4bf'/%3E%3Crect x='16' y='12' width='2' height='1' fill='%23a7f3d0'/%3E%3Crect x='4' y='15' width='1' height='2' fill='%2314b8a6'/%3E%3Crect x='13' y='17' width='2' height='2' fill='%231f7a75'/%3E%3C/svg%3E") 0 0 / 20px;
+  image-rendering: pixelated;
+  animation: end-drift 9s linear infinite;
+}
+
+@keyframes end-drift {
+  to {
+    background-position: 20px 40px;
+  }
+}
+
+@keyframes portal {
+  to {
+    background-position: 34px 0;
+  }
+}
+
+/* ---- Map page ---- */
+
+.world-explorer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: calc(100vh - 80px);
+  padding: 22px 40px;
+  background: #1b1b1f;
+}
+
+.map-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.map-page-heading .mc-title {
+  margin-top: 8px;
+  font-size: clamp(30px, 4vw, 48px);
+}
+
+.map-page-heading .mc-button {
+  font-size: 14px;
+}
+
+.map-dimensions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow: visible;
+  padding: 0;
+}
+
+.map-dimensions .portal {
+  flex: 0 1 190px;
+  min-height: 58px;
+}
+
+.map-dimensions .selected {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.map-dimensions a:hover {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.world-map-viewport {
+  display: grid;
+  flex: 1;
+  min-height: 480px;
+  border: 4px solid #000;
+  background: #141419;
+  box-shadow: inset 0 0 0 2px #4a4a50;
+}
+
+.world-map-frame {
+  width: 100%;
+  height: 100%;
+  min-height: 580px;
+  border: 0;
+}
+
+.map-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 28px;
+  text-align: center;
+}
+
+.map-unavailable .map-empty-icon {
+  width: 64px;
+  opacity: .65;
+}
+
+.map-unavailable h2 {
+  max-width: 28ch;
+  font-size: 24px;
+}
+
+.map-unavailable p {
+  max-width: 48ch;
+  color: #ccc;
+}
+
+.map-unavailable > span,
+.map-caption {
+  color: #aaa;
+  font-size: 13px;
+}
+
+.map-legal {
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .world-explorer {
+    padding: 18px 14px;
+  }
+
+  .map-page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .map-dimensions .portal {
+    flex: 1 1 100px;
+    min-width: 0;
+    gap: 5px;
+    padding: 5px;
+    font-size: 13px;
+  }
+
+  .map-dimensions .portal-tile {
+    width: 24px;
+    height: 24px;
+  }
+
+  .world-map-viewport {
+    min-height: 450px;
+  }
+
+  .map-unavailable h2 {
+    font-size: 20px;
+  }
+}

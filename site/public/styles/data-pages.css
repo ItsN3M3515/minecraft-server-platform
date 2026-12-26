@@ -1,0 +1,294 @@
+/* What the data pages share (players, console, files, settings, mods), and the console itself. */
+
+/* ---- Tabs, notes and empty pages ---- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.tabs .selected {
+  color: var(--gold);
+  filter: brightness(.72);
+  box-shadow: inset 3px 3px 0 #00000080;
+}
+
+.tab-count {
+  margin-left: 2px;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 34px 20px;
+  text-align: center;
+}
+
+.empty-state h2,
+.empty-state h3 {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.empty-state p {
+  max-width: 560px;
+  color: var(--gui-muted);
+}
+
+.empty-state .eyebrow {
+  color: #3a3a3a;
+  text-shadow: none;
+}
+
+.big-px {
+  width: 88px;
+}
+
+.void-page {
+  margin: 6vh auto;
+  width: min(620px, 92%);
+}
+
+.manage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.manage-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 8px 12px;
+  color: #fff;
+  background: #000000c0;
+  border: 2px solid #000;
+  font-size: 15px;
+}
+
+.manage-note .px {
+  width: 14px;
+  margin-top: 3px;
+}
+
+.manage-note.note-ok {
+  color: #55ff55;
+}
+
+.manage-note.note-warn {
+  color: #ffd84a;
+}
+
+.sub-heading {
+  margin: 16px 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.player-actions,
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.editor-bar {
+  margin-bottom: 12px;
+}
+
+.confirm-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  color: #ffd84a;
+  background: #000000c0;
+  border: 2px solid #000;
+}
+
+.confirm-box span {
+  flex: 1 1 260px;
+}
+
+/* ---- Small print under a panel ---- */
+
+.panel-footnote {
+  margin-top: 12px;
+  color: var(--gui-muted);
+  font-size: 14px;
+}
+
+/* ---- Console ---- */
+
+.console-output {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 280px;
+  padding: 14px;
+  color: #fff;
+  background: #0b0b0d;
+  border: 3px solid #000;
+  box-shadow: inset 0 0 0 2px #555;
+}
+
+.console-output div {
+  display: flex;
+  gap: 12px;
+}
+
+.console-output span:first-child {
+  color: var(--gold);
+}
+
+.console-output code {
+  font: inherit;
+}
+
+.console-output {
+  max-height: min(62vh, 640px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.console-output div {
+  gap: 10px;
+}
+
+.console-output span:first-child {
+  flex: none;
+}
+
+.console-output code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.console-output .warn code {
+  color: #ffd84a;
+}
+
+.console-output .error code {
+  color: #ff5555;
+}
+
+.console-output .join code {
+  color: #55ffff;
+}
+
+.console-output .chat code {
+  color: #fff;
+}
+
+.console-output div:not(.warn):not(.error):not(.join):not(.chat) code {
+  color: #c8c8c8;
+}
+
+@media (max-width: 640px) {
+  .console-output {
+    font-size: 12px;
+  }
+}
+
+.console-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.console-input > span {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.console-input input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  color: #dedede;
+  font: 500 16px Monocraft, monospace;
+  background: #1a1a1e;
+  border: 3px solid #000;
+}
+
+/* ---- Tab completion hints ---- */
+
+.console-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-height: 0;
+  margin-top: 6px;
+  font: 500 13px Monocraft, monospace;
+}
+
+.console-hint:empty {
+  display: none;
+}
+
+.console-hint span {
+  padding: 1px 6px;
+  color: #dedede;
+  background: #1a1a1e;
+  border: 2px solid #000;
+}
+
+.console-hint span.on {
+  color: #000;
+  background: var(--gold);
+}
+
+.console-hint span.text-muted {
+  border-color: transparent;
+  background: none;
+  color: var(--gui-text);
+}
+
+/* ---- Grey guess behind the typed text ---- */
+
+/* Copilot-style guess behind the console box: typed text invisible, the guess grey, what comes next dimmer. */
+.ghost-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.ghost-wrap input {
+  flex: 1;
+}
+
+.console-ghost {
+  position: absolute;
+  inset: 3px 13px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  font: 500 16px Monocraft, monospace;
+}
+
+.console-ghost .typed {
+  color: transparent;
+}
+
+.console-ghost .fill {
+  color: #8d8d8d;
+}
+
+.console-ghost .next {
+  color: #5c5c5c;
+}

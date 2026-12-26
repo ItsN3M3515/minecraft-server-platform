@@ -1,0 +1,251 @@
+/* Server settings and game rules. */
+
+/* ---- Groups and rows ---- */
+
+.set-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.set-group {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px 12px;
+  background: #8b8b8b;
+  border: 0;
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+}
+
+.set-group legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 6px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  text-shadow: 2px 2px 0 #333;
+}
+
+.set-row {
+  clear: both;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 6px;
+  border-left: 3px solid transparent;
+}
+
+.set-row + .set-row {
+  border-top: 2px solid #ffffff2e;
+}
+
+.set-row label {
+  color: #fff;
+  text-shadow: 1px 1px 0 #333;
+}
+
+.set-row label small {
+  display: block;
+  color: #e4e4e4;
+  font-size: 12px;
+}
+
+.set-row.changed {
+  border-left-color: var(--gold);
+  background: #0000001f;
+}
+
+.set-row.changed label {
+  color: var(--gold);
+}
+
+.set-row select {
+  height: 36px;
+  flex: none;
+  text-transform: capitalize;
+}
+
+.set-number {
+  width: calc(9ch + 46px);  /* fits 29999984 plus the spin buttons */
+  flex: none;
+}
+
+.set-row.wide {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.set-text {
+  width: 100%;
+}
+
+.mc-button.toggle {
+  min-width: 72px;
+  background:
+    linear-gradient(#0000004d, #0000004d),
+    #6b6b6b;
+}
+
+.mc-button.toggle.on {
+  background: #3c8527;
+}
+
+@media (max-width: 900px) {
+  .set-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.settings-panel > .set-grid {
+  align-items: stretch;
+}
+
+/* ---- Facts ---- */
+
+.set-group.facts dl {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.set-group.facts dt {
+  color: #f0f0f0;
+  font-size: 13px;
+  text-shadow: 1px 1px 0 #333;
+}
+
+.set-group.facts dd {
+  margin: 0;
+  color: var(--gold);
+  font-size: 18px;
+  text-shadow: 2px 2px 0 #3f3f00;
+  overflow-wrap: anywhere;
+}
+
+.set-group.facts {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 901px) {
+  .set-group.facts dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.about-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.about-facts dt {
+  color: var(--gui-muted);
+  font-size: 13px;
+}
+
+.about-facts dd {
+  margin: 0;
+}
+
+/* ---- Save bar ---- */
+
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 8px 10px;
+  color: #fff;
+  background: #000000d0;
+  border: 2px solid #000;
+}
+
+.save-bar span {
+  margin-right: auto;
+}
+
+/* ---- Game rules ---- */
+
+.rules-panel {
+  margin-top: 18px;
+}
+
+.rules-filter {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.rules-filter input {
+  width: min(100%, 360px);
+  height: 40px;
+  padding: 0 10px;
+  font: 500 15px Monocraft, monospace;
+}
+
+.set-group.wide {
+  grid-column: 1 / -1;
+}
+
+.set-group.wide .set-row + .set-row {
+  border-top: 2px solid #ffffff2e;
+}
+
+.rule-row label {
+  min-width: 0;
+}
+
+.rule-row label code {
+  color: #e4e4e4;
+  opacity: .8;
+  font-size: 11px;
+}
+
+.rule-number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.rule-number .set-number {
+  width: 100px;
+}
+
+/* ---- Preview of the server in the multiplayer list ---- */
+
+/* Match the field above: 6px row padding plus its 3px change indicator on the left. */
+.server-preview {
+  clear: both;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #151515;
+  color: white;
+  padding: 10px;
+  margin: 8px 6px 8px 9px;
+  overflow-wrap: anywhere;
+}
+
+.server-preview img {
+  image-rendering: pixelated;
+  flex: none;
+}
+
+#motd-preview {
+  color: #aaa;
+}
+
+.listing-icon {
+  display: flex;
+  align-items: center;
+  flex: none;
+}

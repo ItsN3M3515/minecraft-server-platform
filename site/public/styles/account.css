@@ -1,0 +1,189 @@
+/* Public site: log in, sign up, account and the question whether it is still you. */
+
+/* ---- Account page ---- */
+
+#account-page {
+  width: min(760px, 100%);
+}
+
+.account-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.account-page p {
+  margin-bottom: 12px;
+}
+
+.account-entry {
+  width: min(480px, 100%);
+  margin: 0 auto;
+}
+
+.account-entry h1 {
+  font-size: 26px;
+  margin-bottom: 12px;
+}
+
+.account-entry > p {
+  margin-bottom: 12px;
+}
+
+#create-account {
+  max-width: 640px;
+}
+
+#create-account .rank-person {
+  width: 100%;
+  padding-top: 6px;
+}
+
+.new-account code {
+  font: inherit;
+  user-select: all;
+}
+
+.human-check {
+  min-height: 65px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.account-other {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px solid #ffffff66;
+}
+
+.account-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0 0 16px;
+}
+
+.account-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.account-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.account-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+}
+
+.account-list li + li {
+  border-top: 2px solid #ffffff66;
+}
+
+.account-list li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-list small {
+  display: block;
+  font-size: 12px;
+}
+
+.account-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Back to the server: the account pages have no sidebar. */
+.account-back {
+  align-self: flex-start;
+  margin-bottom: 12px;
+}
+
+.account-page .account-back {
+  margin-bottom: 0;
+}
+
+.flip {
+  transform: scaleX(-1);
+}
+
+.account-code {
+  margin-bottom: 12px;
+}
+
+.account-key {
+  font: inherit;
+  color: #1a1a1e;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+/* The answer stays in sight of the form that asked. */
+.account-page > #account-note {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+}
+
+/* ---- Linking a phone ---- */
+
+/* A phone cannot scan its own screen. */
+.account-open {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .account-open {
+    display: inline-flex;
+  }
+}
+
+/* Whole pixels per square, so cameras read it. */
+.qr {
+  width: 225px;
+  height: 225px;
+  max-width: 100%;
+}
+
+.account-unlink {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 2px solid #ffffff66;
+}
+
+.account-unlink .confirm-buttons {
+  justify-content: flex-end;
+}
+
+/* ---- Is it still you? ---- */
+
+.confirm-identity {
+  width: min(480px, calc(100vw - 24px));
+}
+
+.confirm-identity p {
+  margin: 0;
+}
+
+.confirm-note:empty {
+  display: none;
+}
+
+.confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

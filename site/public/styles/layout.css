@@ -1,0 +1,480 @@
+/* The frame around every page: toolbar, sidebar, status line and launch bar. */
+
+/* ---- Page columns ---- */
+
+#app {
+  position: relative;
+  z-index: 1;
+}
+
+.workspace {
+  position: relative;
+  overflow-x: clip;
+  min-height: 100vh;
+  margin-left: 248px;
+  display: flex;
+  flex-direction: column;
+}
+
+.picker-workspace {
+  margin-left: 0;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    margin-left: 0;
+  }
+}
+
+/* ---- Toolbar ---- */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 40px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  background: #000000a8;
+  border: 2px solid #000;
+}
+
+.breadcrumb .px {
+  width: 8px;
+}
+
+.breadcrumb a:hover {
+  color: var(--gold);
+}
+
+.preview-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.preview-badge {
+  padding: 5px 10px;
+  background: #000000a8;
+  border: 2px solid #000;
+  color: var(--gold);
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+#world-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto;
+}
+
+.clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px;
+  color: #fff;
+  font: 400 13px Monocraft, monospace;
+  white-space: nowrap;
+  background: #000000b0;
+  border: 2px solid #000;
+}
+
+.clock i {
+  width: 12px;
+  height: 12px;
+  background: #fff3b0;
+  box-shadow: 0 0 0 2px #e6a12e;
+}
+
+@media (max-width: 640px) {
+  .toolbar {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+  }
+
+  .preview-controls {
+    flex-wrap: wrap;
+  }
+
+  #world-tools {
+    order: 3;
+    margin: 0;
+  }
+}
+
+/* ---- Sidebar: an oak wall with an inventory column ---- */
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 5;
+  width: 248px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px;
+  overflow-y: auto;
+  background:
+    linear-gradient(#1e1206b8, #1e1206b8),
+    url('../art/planks.png') 0 0 / 64px;
+  image-rendering: pixelated;
+  border-right: 4px solid #000;
+  box-shadow: inset -3px 0 0 #ffffff22;
+}
+
+.sidebar-enter {
+  animation: slide-in .3s cubic-bezier(.22,1,.36,1);
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 14px;
+}
+
+.brand-mark {
+  width: 44px;
+}
+
+.brand > span {
+  font: 700 16px/1 Monocraft, monospace;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.brand small {
+  display: block;
+  margin-top: 5px;
+  font: 500 13px Monocraft, monospace;
+  color: #f0d9a8;
+  letter-spacing: 2px;
+}
+
+.nav-label {
+  margin: 12px 8px 4px;
+  font: 400 12px Monocraft, monospace;
+  color: #e9cf9a;
+  letter-spacing: 2px;
+  text-shadow: 1px 1px 0 #000;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 6px 3px 3px;
+  color: #fff;
+  font-size: 14.5px;
+  white-space: nowrap;
+  text-shadow: 2px 2px 0 #000;
+  border: 3px solid transparent;
+}
+
+.nav-item:hover {
+  background: #ffffff1f;
+}
+
+.nav-item:hover .slot {
+  filter: brightness(1.15);
+}
+
+.nav-item.active {
+  color: var(--gold);
+  background: #0000006b;
+  border-color: #000;
+}
+
+.nav-item.active .slot {
+  box-shadow:
+    0 0 0 3px #fff,
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+}
+
+.nav-item small {
+  margin-left: auto;
+  font-size: 11px;
+  color: #d8c49c;
+}
+
+.nav-count {
+  margin-left: auto;
+  font-size: 15px;
+  color: var(--gold);
+}
+
+.sidebar-bottom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 16px;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.sidebar-bottom small {
+  display: block;
+  color: #d8c49c;
+  font-size: 13px;
+}
+
+.sidebar-bottom .icon-button {
+  margin-left: auto;
+}
+
+@media (min-width: 901px) and (max-height: 760px) {
+  .sidebar .nav-item .slot {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sidebar .nav-item {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .sidebar .brand {
+    padding-bottom: 8px;
+  }
+
+  .sidebar .nav-label {
+    margin-top: 8px;
+  }
+
+  .sidebar-bottom {
+    padding-top: 8px;
+  }
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: static;
+    width: 100%;
+    padding: 10px;
+    border-right: 0;
+    border-bottom: 4px solid #000;
+  }
+
+  .brand {
+    padding-bottom: 8px;
+  }
+
+  .all-servers,
+  .nav-label {
+    display: none;
+  }
+
+  nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .nav-item {
+    flex: none;
+    flex-direction: column;
+    gap: 3px;
+    padding: 3px 6px;
+    font-size: 14px;
+  }
+
+  .nav-item small {
+    display: none;
+  }
+
+  .sidebar-bottom {
+    position: absolute;
+    top: 12px;
+    right: 10px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .sidebar-bottom > div,
+  .sidebar-bottom .slot {
+    display: none;
+  }
+
+  .sidebar-enter {
+    animation: none;
+  }
+}
+
+/* ---- Status line: actual readings stay separate from controls and example mode ---- */
+
+.reading-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 40px;
+  background: #111111db;
+  color: #ddd;
+  font-size: 12px;
+}
+
+.reading-status > span {
+  flex: 1 1 340px;
+}
+
+.reading-status b {
+  color: var(--gold);
+}
+
+.reading-status small {
+  color: #aaa;
+}
+
+.reading-status .mc-button {
+  min-height: 32px;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+@media (max-width: 600px) {
+  .reading-status {
+    padding: 8px 14px;
+  }
+}
+
+/* ---- Launch bar ---- */
+
+.launchbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 40px;
+  background:
+    linear-gradient(#00000094, #00000094),
+    url('../art/deep.png') 0 0 / 64px;
+  image-rendering: pixelated;
+  border-top: 4px solid #000;
+  box-shadow: inset 0 3px 0 #ffffff33;
+}
+
+.launch-world {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.launch-world .px {
+  width: 44px;
+}
+
+.launch-world strong {
+  display: block;
+  font-size: 20px;
+}
+
+.launch-world small {
+  color: #bdbdbd;
+  font-size: 15px;
+}
+
+.disconnected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #bdbdbd;
+}
+
+.disconnected .px {
+  width: 12px;
+}
+
+.disconnected.guide-ok {
+  color: #e8ffd8;
+}
+
+.disconnected.guide-ok .px {
+  color: #80ff20;
+}
+
+.disconnected.guide-warn {
+  color: #ffff55;
+}
+
+.disconnected.guide-info {
+  color: #d8ecff;
+}
+
+.control-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (min-width: 1181px) {
+  .control-buttons {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .launchbar {
+    position: static;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+
+  .control-buttons {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 1180px) {
+  .launchbar:has(.control-feedback) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .disconnected.control-feedback {
+    display: flex;
+    flex: 1 0 100%;
+    order: 3;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .control-feedback .px {
+    flex-shrink: 0;
+  }
+}

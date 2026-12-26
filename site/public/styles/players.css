@@ -1,0 +1,488 @@
+/* The players page and the leaderboard. */
+
+/* ---- Player list ---- */
+
+.player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px;
+  background: #8b8b8b;
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+  color: #fff;
+  text-shadow: 2px 2px 0 #333;
+}
+
+.player-row small {
+  display: block;
+  color: #f0f0f0;
+}
+
+.player-row .badge {
+  margin-left: auto;
+  text-shadow: none;
+}
+
+.player-row .slot {
+  background: #5e5e5e;
+}
+
+.player-list,
+.file-list,
+.mod-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+button.player-row,
+button.file-row {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: 0;
+}
+
+.player-row.selected {
+  box-shadow:
+    0 0 0 3px var(--gold),
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+}
+
+.player-row:hover,
+.file-row:not(.static):not(:disabled):hover {
+  filter: brightness(1.1);
+}
+
+.list-empty {
+  padding: 14px 4px;
+}
+
+.players-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .players-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Add a player ---- */
+
+.add-player {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.add-player span {
+  display: flex;
+  gap: 8px;
+}
+
+.add-player input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  color: #dedede;
+  font: 500 16px Monocraft, monospace;
+  background: #1a1a1e;
+  border: 3px solid #000;
+}
+
+.allowlist-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: #8b8b8b;
+  color: #fff;
+  text-shadow: 2px 2px 0 #333;
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+}
+
+/* ---- One player ---- */
+
+.detail-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.detail-head h2 {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.detail-head small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.flag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  background: #8b8b8b;
+  color: #e8e8e8;
+  border: 2px solid #555;
+  font-size: 14px;
+}
+
+.flag.on {
+  color: #fff;
+  background: #3c8527;
+  border-color: #000;
+}
+
+.flag .px {
+  width: 12px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.stat-grid div {
+  padding: 8px;
+  background: #8b8b8b;
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+}
+
+.stat-grid dt {
+  color: #f0f0f0;
+  font-size: 13px;
+  text-shadow: 1px 1px 0 #333;
+}
+
+.stat-grid dd {
+  margin: 0;
+  color: var(--gold);
+  font-size: 20px;
+  text-shadow: 2px 2px 0 #3f3f00;
+}
+
+.stat-grid small {
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- Server facts ---- */
+
+.server-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.server-facts div {
+  padding: 8px;
+  background: #8b8b8b;
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+}
+
+.server-facts dt {
+  color: #f0f0f0;
+  font-size: 13px;
+  text-shadow: 1px 1px 0 #333;
+}
+
+.server-facts dd {
+  margin: 0;
+  color: var(--gold);
+  font-size: 18px;
+  text-shadow: 2px 2px 0 #3f3f00;
+}
+
+/* ---- Leaderboard: top three on a podium, six boards a day ---- */
+
+.boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.board {
+  padding: 10px;
+  background: #0000001f;
+  border: 3px solid #0000004d;
+}
+
+.board h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  text-align: center;
+}
+
+.board-group {
+  margin: 14px 0 8px;
+  font-size: 18px;
+}
+
+.board-empty {
+  text-align: center;
+  margin: 24px 0;
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+}
+
+.podium-step {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  text-align: center;
+}
+
+.podium-step strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.podium-step small {
+  font-size: 13px;
+  color: var(--gui-muted);
+}
+
+.podium-step .slot {
+  width: 38px;
+  height: 38px;
+}
+
+.podium-step .slot .px {
+  width: 24px;
+}
+
+.podium-block {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+  font-size: 20px;
+  box-shadow:
+    inset 3px 3px 0 #ffffff59,
+    inset -3px -3px 0 #00000059;
+}
+
+.place-1 .podium-block {
+  height: 64px;
+  background: #d4a72c;
+}
+
+.place-2 .podium-block {
+  height: 46px;
+  background: #9da3a8;
+}
+
+.place-3 .podium-block {
+  height: 32px;
+  background: #a0643a;
+}
+
+/* A board opens in place to the whole ranking.
+   The title's button covers title and podium. */
+.boards {
+  align-items: start;
+}
+
+.board-top {
+  position: relative;
+}
+
+.board-toggle {
+  width: 100%;
+  padding: 0 22px;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  text-shadow: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.board-toggle::before {
+  content: '+';
+  position: absolute;
+  top: 0;
+  right: 2px;
+}
+
+.board.open .board-toggle::before {
+  content: '-';
+}
+
+.board-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+
+.board-toggle:hover::after {
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.board-toggle:focus-visible {
+  outline: none;
+}
+
+.board-toggle:focus-visible::after {
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    inset 0 0 0 6px #000;
+}
+
+.board-ranking {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-ranking li {
+  display: grid;
+  grid-template-columns: 24px 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #333;
+  background: #8b8b8b;
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+  font-size: 14px;
+}
+
+.board-ranking b {
+  text-align: right;
+}
+
+.board-ranking li:nth-child(-n+3):not(.none) b {
+  color: var(--gold);
+  text-shadow: 2px 2px 0 #3f3f00;
+}
+
+.board-ranking strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.board-ranking .none {
+  color: #e4e4e4;
+}
+
+.board-ranking .slot {
+  width: 30px;
+  height: 30px;
+}
+
+.board-ranking .slot .px,
+.board-ranking .slot .px.face {
+  width: 20px;
+}
+
+.board-ranking .slot .skin-head {
+  --h: 20px;
+}
+
+/* ---- Size of a player head in each place ---- */
+
+/* Real skin heads sized like the drawn icons they replace.
+   Linked after overview.css: a drawn face in a reading card keeps the size set here. */
+.slot .px.face {
+  width: 32px;
+}
+
+.slot.big .px.face {
+  width: 40px;
+}
+
+.podium-step .slot .px.face,
+.file-row .slot .px.face,
+.file-main .slot .px.face {
+  width: 24px;
+}
+
+.nav-item .slot .skin-head {
+  --h: 32px;
+}
+
+.slot.big .skin-head {
+  --h: 40px;
+}
+
+.podium-step .slot .skin-head {
+  --h: 24px;
+}
+
+.file-row .slot .skin-head,
+.file-main .slot .skin-head {
+  --h: 24px;
+}
+
+@media (min-width: 901px) and (max-height: 760px) {
+  .sidebar .nav-item .slot .skin-head {
+    --h: 24px;
+  }
+
+  .sidebar .nav-item .slot .px.face {
+    width: 24px;
+  }
+}

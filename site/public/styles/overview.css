@@ -1,0 +1,261 @@
+/* The overview of a server: readings, rule book and chat line. */
+
+/* ---- Reading cards ---- */
+
+.hud {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hud-performance {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 12px;
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: #0a0a0ce0;
+  border: 4px solid #000;
+  box-shadow: inset 0 0 0 2px #5a5a5a;
+}
+
+.metric-label {
+  color: #c8c8c8;
+}
+
+.metric-value {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 600;
+  text-shadow: 3px 3px 0 #000;
+}
+
+.metric-value small {
+  margin-left: 7px;
+  font-size: 18px;
+  font-weight: 500;
+  color: #bdbdbd;
+}
+
+.xp-card .metric-value {
+  color: #80ff20;
+}
+
+.xp-card.slow .metric-value {
+  color: #ff5555;
+}
+
+.metric-card p {
+  color: #a9a9a9;
+  font-size: 15px;
+}
+
+.metric-link {
+  cursor: pointer;
+}
+
+.metric-link:hover {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.metric-link:hover .metric-label {
+  color: var(--gold);
+}
+
+@media (max-width: 1180px) {
+  .hud:not(.hud-performance) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .hud,
+  .hud:not(.hud-performance) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Hearts, food and player slots ---- */
+
+.gauge {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+}
+
+/* Player slots share the card's width so five always fit, however narrow the card gets. */
+.gauge .slot {
+  flex: 0 1 44px;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.gauge .slot .px {
+  width: 64%;
+}
+
+.gauge .slot .skin-head {
+  --h: 24px;
+}
+
+.pip {
+  flex: 0 1 26px;
+  min-width: 0;
+}
+
+.pip .px {
+  width: 100%;
+}
+
+.pip.unknown {
+  position: relative;
+  opacity: 1;
+}
+
+.pip.unknown b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #e8e8e8;
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #000;
+}
+
+/* ---- Experience bar ---- */
+
+.xp {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 20px;
+  border: 3px solid #000;
+  background: #2e2e2e;
+}
+
+.xp::-webkit-progress-bar {
+  background: #2e2e2e;
+}
+
+.xp::-webkit-progress-value {
+  background: repeating-linear-gradient(90deg, #80ff20 0 14px, #3f8f10 14px 17px);
+}
+
+.xp::-moz-progress-bar {
+  background: repeating-linear-gradient(90deg, #80ff20 0 14px, #3f8f10 14px 17px);
+}
+
+.xp.unknown {
+  background: repeating-linear-gradient(45deg, #333 0 6px, #4a4a4a 6px 12px);
+}
+
+.xp-card.slow .xp::-webkit-progress-value {
+  background: repeating-linear-gradient(90deg, #ef4135 0 12px, #af251f 12px 14px);
+}
+
+.xp-card.slow .xp::-moz-progress-bar {
+  background: repeating-linear-gradient(90deg, #ef4135 0 12px, #af251f 12px 14px);
+}
+
+/* ---- Cards below the readings ---- */
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1180px) {
+  .overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Rule book ---- */
+
+.book {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 22px;
+  color: #3a2a14;
+  background: #f1e6c6;
+  border: 4px solid #000;
+  border-left: 14px solid #7a2b22;
+  box-shadow:
+    inset 4px 4px 0 #fffbe9,
+    inset -4px -4px 0 #cdbf98;
+}
+
+.book h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.book h2 .px {
+  width: 28px;
+}
+
+.rule-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 2px dashed #bda975;
+}
+
+.rule-row .px {
+  width: 26px;
+}
+
+.rule-row strong {
+  display: block;
+  font-size: 18px;
+}
+
+.rule-row span {
+  color: #5e4a28;
+}
+
+/* ---- Chat line ---- */
+
+.chat-log {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 20px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: #000000b8;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.chat-log b {
+  color: #55ff55;
+  font-weight: 600;
+}
+
+.chat-log a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+}
+
+.chat-log .px {
+  width: 13px;
+}

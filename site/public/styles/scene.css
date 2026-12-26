@@ -1,0 +1,347 @@
+/* The animated world behind the pages, the Nether below them and the loading screen. */
+
+/* ---- Sky, sun and landscape ---- */
+
+#world {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--world-h);
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+  background: #4f8fe0;
+}
+
+html[data-section=overview] #world {
+  position: absolute;
+}
+
+#sky {
+  position: absolute;
+  inset: 0;
+}
+
+html[data-page=server] {
+  --s: 2;
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  background: url('../art/stars.png') 0 0 / calc(640px * var(--s)) auto;
+  image-rendering: pixelated;
+  opacity: 0;
+}
+
+.sun,
+.moon {
+  position: absolute;
+  left: -48px;
+  top: -48px;
+  width: 96px;
+  height: 96px;
+  will-change: transform;
+  transition: opacity .8s;
+}
+
+.sun {
+  background: #fff3b0;
+  box-shadow:
+    0 0 0 12px #fff3b055,
+    0 0 0 24px #fff3b022;
+}
+
+.moon {
+  background: #dfe6f0;
+  box-shadow:
+    inset 24px 24px 0 #c4cddb,
+    inset -12px -12px 0 #eef2f8,
+    0 0 0 12px #dfe6f022;
+}
+
+.layer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: calc(240px * var(--s));
+  width: calc(100% + 640px * var(--s));
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: calc(640px * var(--s)) 100%;
+  image-rendering: pixelated;
+  will-change: transform;
+  animation: pan 760s linear infinite;
+}
+
+.layer.far {
+  background-image: url('../art/far.png');
+}
+
+.layer.mid {
+  background-image: url('../art/mid.png');
+  animation-duration: 340s;
+}
+
+#stage {
+  position: absolute;
+  left: -24px;
+  bottom: 0;
+  width: calc(100% + 48px);
+  height: 100%;
+  will-change: translate;
+}
+
+.clouds {
+  position: absolute;
+  left: 0;
+  top: 2%;
+  height: calc(96px * var(--s));
+  width: calc(100% + 640px * var(--s));
+  background: url('../art/clouds.png') repeat-x 0 0 / calc(640px * var(--s)) 100%;
+  image-rendering: pixelated;
+  animation: pan 240s linear infinite;
+}
+
+/* A thinner bank moves independently, inheriting the same sky filter. */
+.clouds::after {
+  content: "";
+  position: absolute;
+  inset: 54% 0 0 -50%;
+  background: inherit;
+  background-size: calc(360px * var(--s)) 100%;
+  opacity: .36;
+  animation: bank 190s linear infinite;
+}
+
+@keyframes bank {
+  to {
+    transform: translateX(calc(360px * var(--s)));
+  }
+}
+
+@keyframes pan {
+  to {
+    transform: translateX(calc(-640px * var(--s)));
+  }
+}
+
+.rain {
+  position: absolute;
+  inset: 0;
+  background: url('../art/rain.png') 0 0 / 192px;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 1s;
+}
+
+[data-sky=unavailable] .rain {
+  opacity: .75;
+  animation: rain .7s linear infinite;
+}
+
+@keyframes rain {
+  to {
+    background-position: -48px 192px;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --s: 2;
+  }
+}
+
+html[data-section=map] #world {
+  visibility: hidden;
+}
+
+/* ---- Nether, below the bedrock ---- */
+
+.nether-zone {
+  position: relative;
+  height: 660px;
+  overflow: hidden;
+  background: url('../art/ember.png') 0 0 / 64px;
+  image-rendering: pixelated;
+}
+
+#nether-stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.nether-roof {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 64px;
+  background: url('../art/nether-roof.png') repeat-x 0 0 / 256px 64px;
+  image-rendering: pixelated;
+}
+
+.nether-text {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 70px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.nether-title {
+  font-size: clamp(30px, 3.4vw, 46px);
+}
+
+.nether-text .splash {
+  position: static;
+}
+
+.nether-text .mc-button .up {
+  transform: rotate(-90deg);
+}
+
+@media (max-width: 640px) {
+  .nether-zone {
+    height: 600px;
+  }
+
+  .nether-text {
+    left: 14px;
+    right: 14px;
+  }
+
+  .nether-text .splash {
+    display: none;
+  }
+}
+
+/* ---- Notes about world events ---- */
+
+#world-events {
+  position: fixed;
+  z-index: 20;
+  top: 64px;
+  right: 16px;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  pointer-events: none;
+}
+
+#world-events > div {
+  background: #11151bed;
+  color: #fff;
+  border-left: 4px solid #92cf54;
+  padding: 9px 14px;
+  box-shadow: 0 3px #0006;
+  font-size: 14px;
+  animation: arrive .2s ease-out;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
+/* ---- Loading screen ---- */
+
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  pointer-events: none;
+  font-size: 24px;
+  text-shadow: 2px 2px 0 #000;
+  background:
+    linear-gradient(#000000a0, #000000a0),
+    url('../art/dirt.png') 0 0 / 64px;
+  image-rendering: pixelated;
+  transition: opacity .24s cubic-bezier(.22,1,.36,1);
+}
+
+.opening[hidden] {
+  display: none;
+}
+
+.opening.is-ready {
+  opacity: 0;
+}
+
+.opening-blocks {
+  display: flex;
+  gap: 4px;
+}
+
+.opening-blocks i {
+  width: 48px;
+  height: 48px;
+  background: url('../art/strata.png') 0 0 / 96px auto;
+  image-rendering: pixelated;
+  animation: block-drop .42s cubic-bezier(.22,1,.36,1) backwards;
+}
+
+.opening-blocks i:nth-child(2) {
+  animation-delay: .08s;
+}
+
+.opening-blocks i:nth-child(3) {
+  animation-delay: .16s;
+}
+
+.opening-blocks i:nth-child(4) {
+  animation-delay: .24s;
+}
+
+.opening-blocks i:nth-child(5) {
+  animation-delay: .32s;
+}
+
+@keyframes block-drop {
+  from {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+}
+
+.opening-track {
+  width: 260px;
+  height: 16px;
+  border: 3px solid #000;
+  background: #2e2e2e;
+}
+
+.opening-track i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #80ff20 0 14px, #3f8f10 14px 17px);
+  animation: track .68s cubic-bezier(.22,1,.36,1) forwards;
+}
+
+@keyframes track {
+  from {
+    width: 0;
+  }
+
+  to {
+    width: 100%;
+  }
+}
+
+/* ---- Paused animations ---- */
+
+.paused *,
+.paused *::before,
+.paused *::after {
+  animation-play-state: paused !important;
+}

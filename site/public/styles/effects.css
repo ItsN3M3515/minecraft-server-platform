@@ -1,0 +1,166 @@
+/* Movement: pages and cards coming in, tilting cards and the turning grass block. */
+
+/* ---- A page or its state comes in ---- */
+
+.page-enter .hero,
+.page-enter .logo {
+  animation: drop-in .38s cubic-bezier(.22,1,.36,1);
+}
+
+.page-enter .server-list,
+.page-enter .ground-inner {
+  animation: rise .34s cubic-bezier(.22,1,.36,1);
+}
+
+.state-enter .ground-inner,
+.state-enter .server-list {
+  animation: flash .24s cubic-bezier(.22,1,.36,1);
+}
+
+.page-enter .metric-card {
+  animation: pop .3s cubic-bezier(.22,1,.36,1) backwards;
+}
+
+.page-enter .metric-card:nth-child(2) {
+  animation-delay: .06s;
+}
+
+.page-enter .metric-card:nth-child(3) {
+  animation-delay: .12s;
+}
+
+.page-enter .metric-card:nth-child(4) {
+  animation-delay: .18s;
+}
+
+@keyframes drop-in {
+  from {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(.92);
+    opacity: 0;
+  }
+}
+
+@keyframes flash {
+  from {
+    filter: brightness(1.5);
+  }
+}
+
+main.page-enter {
+  animation: fade .22s cubic-bezier(.22,1,.36,1);
+}
+
+@keyframes fade {
+  from {
+    opacity: .4;
+  }
+}
+
+/* ---- Tilting cards ---- */
+
+.metric-card,
+.server-row,
+.book,
+.sign-board,
+.world-panel {
+  transition: transform .22s cubic-bezier(.22,1,.36,1);
+  will-change: transform;
+}
+
+.tilting {
+  transition: transform .07s linear;
+}
+
+.metric-card {
+  transform-style: preserve-3d;
+}
+
+/* ---- Grass block, built from six faces ---- */
+
+.cube3d {
+  --c: 34px;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--c);
+  height: var(--c);
+  margin: 6px;
+  transform-style: preserve-3d;
+  animation: cube-spin 16s linear infinite;
+}
+
+.cube3d i {
+  position: absolute;
+  inset: 0;
+  background: url('../art/grass-side.png') 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  backface-visibility: hidden;
+}
+
+.cube3d i:nth-child(1) {
+  transform: translateZ(calc(var(--c) / 2));
+}
+
+.cube3d i:nth-child(2) {
+  transform: rotateY(180deg) translateZ(calc(var(--c) / 2));
+  filter: brightness(.7);
+}
+
+.cube3d i:nth-child(3) {
+  transform: rotateY(90deg) translateZ(calc(var(--c) / 2));
+  filter: brightness(.82);
+}
+
+.cube3d i:nth-child(4) {
+  transform: rotateY(-90deg) translateZ(calc(var(--c) / 2));
+  filter: brightness(.82);
+}
+
+.cube3d i:nth-child(5) {
+  background-image: url('../art/grass-top.png');
+  transform: rotateX(90deg) translateZ(calc(var(--c) / 2));
+  filter: brightness(1.12);
+}
+
+.cube3d i:nth-child(6) {
+  background-image: url('../art/dirt.png');
+  transform: rotateX(-90deg) translateZ(calc(var(--c) / 2));
+  filter: brightness(.55);
+}
+
+@keyframes cube-spin {
+  from {
+    transform: rotateX(-26deg) rotateY(0deg);
+  }
+
+  to {
+    transform: rotateX(-26deg) rotateY(360deg);
+  }
+}
+
+.row-cube {
+  --c: 44px;
+}
+
+.launch-cube {
+  --c: 30px;
+}
+
+a.server-row:hover .cube3d,
+.brand:hover .cube3d {
+  animation-duration: 3s;
+}

@@ -1,0 +1,443 @@
+/* Files, mods, updates and backups. */
+
+/* ---- File list ---- */
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.crumbs .px {
+  width: 10px;
+}
+
+.crumb {
+  padding: 2px 6px;
+  color: var(--gui-text);
+  font: 600 16px Monocraft, monospace;
+  background: none;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.crumb:hover {
+  border-color: #000;
+  color: #000;
+}
+
+.file-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  background: #8b8b8b;
+  color: #fff;
+  text-shadow: 2px 2px 0 #333;
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+}
+
+.file-row:disabled {
+  cursor: default;
+  opacity: .7;
+}
+
+.file-row .slot {
+  width: 36px;
+  height: 36px;
+  background: #5e5e5e;
+}
+
+.file-row .slot .px {
+  width: 22px;
+}
+
+.file-name {
+  overflow-wrap: anywhere;
+}
+
+.file-name small {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  color: var(--gold);
+  background: #000000a0;
+  font-size: 12px;
+  text-shadow: none;
+}
+
+.file-size,
+.file-time {
+  color: #f0f0f0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.file-editor,
+.file-view {
+  display: block;
+  width: 100%;
+  min-height: 55vh;
+  max-height: 70vh;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  color: #e6e6e6;
+  font: 500 14px/1.5 Monocraft, monospace;
+  background: #0b0b0d;
+  border: 3px solid #000;
+  box-shadow: inset 0 0 0 2px #555;
+  white-space: pre;
+  tab-size: 4;
+  resize: vertical;
+}
+
+.mod-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: #8b8b8b;
+  color: #fff;
+  text-shadow: 2px 2px 0 #333;
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+}
+
+.mod-card.off {
+  opacity: .75;
+}
+
+.mod-card small {
+  display: block;
+  color: #f0f0f0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.mod-card p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #f4f4f4;
+}
+
+.file-row.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 0;
+}
+
+.file-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-shadow: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.file-main:hover {
+  filter: brightness(1.12);
+}
+
+.file-main .slot {
+  width: 36px;
+  height: 36px;
+  background: #5e5e5e;
+}
+
+.file-main .slot .px {
+  width: 22px;
+}
+
+.file-tools {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.file-tools .mc-button.small {
+  padding: 4px 10px;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.file-row .inline-form {
+  margin: 0;
+  flex: none;
+}
+
+.inline-form input,
+.backup-form input,
+.set-text,
+.set-number {
+  height: 36px;
+  min-width: 0;
+  padding: 0 8px;
+  color: #dedede;
+  font: 500 16px Monocraft, monospace;
+  background: #1a1a1e;
+  border: 3px solid #000;
+}
+
+.inline-form input {
+  width: min(320px, 60vw);
+}
+
+.backup-form input {
+  flex: 1 1 220px;
+  height: 42px;
+}
+
+@media (max-width: 640px) {
+  .file-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .file-main {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .file-row.entry {
+    flex-wrap: wrap;
+    padding: 0 0 6px;
+  }
+
+  .file-tools {
+    padding-left: 52px;
+  }
+
+  .file-row .inline-form {
+    padding: 0 8px;
+  }
+
+  .file-size,
+  .file-time {
+    grid-column: 2;
+  }
+
+  .mod-card {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .mod-card button {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Upload ---- */
+
+.upload-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 8px 12px;
+  color: #fff;
+  background: #000000c0;
+  border: 2px solid #000;
+  font-size: 15px;
+}
+
+.upload-bar progress {
+  width: 100%;
+  height: 14px;
+  appearance: none;
+  border: 2px solid #000;
+  background: #3a3a3a;
+}
+
+.upload-bar progress::-webkit-progress-bar {
+  background: #3a3a3a;
+}
+
+.upload-bar progress::-webkit-progress-value {
+  background: #55ff55;
+}
+
+.upload-bar progress::-moz-progress-bar {
+  background: #55ff55;
+}
+
+/* ---- Backups ---- */
+
+.backup-row .file-name small {
+  display: table;
+  margin: 3px 0 0;
+}
+
+.backup-row .file-tools {
+  margin-left: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .backup-row .file-tools {
+    padding-left: 8px;
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.backup-row .file-name .badge {
+  margin-left: 8px;
+  font-size: 13px;
+  padding: 1px 7px;
+  text-shadow: none;
+}
+
+.badge.keep {
+  background: #2d5a1fcc;
+}
+
+.backup-row.armed {
+  outline: 2px solid #ff5555;
+}
+
+/* ---- Comparing a backup: its name opens a comparison with the running server ---- */
+
+.backup-open {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-shadow: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.backup-open:hover strong,
+.backup-open:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.backup-open:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.backup-row.open {
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff,
+    0 0 0 3px var(--gold);
+}
+
+.backup-glance {
+  margin: -4px 0 8px;
+  padding: 10px 14px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #333;
+  background: #6f6f6f;
+  box-shadow:
+    inset 3px 3px 0 #373737,
+    inset -3px -3px 0 #fff;
+}
+
+.backup-glance ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.backup-glance li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.backup-glance li.wide {
+  grid-column: 1 / -1;
+}
+
+.backup-glance li > span {
+  color: #e4e4e4;
+  font-size: 13px;
+}
+
+.backup-glance li strong {
+  overflow-wrap: anywhere;
+}
+
+.backup-glance li small {
+  color: #e4e4e4;
+  font-size: 11px;
+}
+
+.backup-glance li.diff strong {
+  color: var(--gold);
+}
+
+.backup-glance p {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .backup-glance ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Updates on the Mods page ---- */
+
+.updates-panel {
+  margin-top: 16px;
+}
+
+.updates-panel > .mc-button {
+  margin-top: 12px;
+}
+
+.update-plan ul,
+.update-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.update-plan li,
+.update-history li {
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.update-history details ul {
+  margin: 0;
+  padding: 0 0 0 14px;
+  list-style: none;
+}
+
+.update-history summary {
+  cursor: pointer;
+}
