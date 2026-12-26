@@ -10,7 +10,7 @@
 | Can wake a sleeping machine | Yes | No |
 | Pages and permission rules | The same | The same |
 
-In this edition, `site/` holds the pages and rules of the original, and `server/` holds what replaces the cloud: the program that serves them, the four connections to servers in `server/hosts/`, and the setup. It uses no packages from others. The rest of this page is about the original.
+In this edition, `site/` holds the pages and rules of the original, and `server/` holds what replaces the cloud: the program that serves them, the four connections to servers in `server/hosts/`, and the setup. It uses no packages from others. After adding, renaming or removing a script in `site/public/`, run `node tools/early-files.mjs`: it renews the list at the top of `index.html`, which lets a browser ask for every script at once. Never edit that list by hand. The rest of this page is about the original.
 
 ## Why the website runs separately
 

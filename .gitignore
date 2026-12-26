@@ -35,6 +35,8 @@
 !/site/**
 !/server/
 !/server/**
+!/tools/
+!/tools/early-files.mjs
 !/test/
 !/test/**
 !/start.sh
