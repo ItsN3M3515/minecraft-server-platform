@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.3
+
+The code of the pages is rewritten so that people can read it. Pages look and work as before.
+
+- One file per subject, clear names, and comments that say why.
+- On Windows, files in subfolders of the pages are found whichever way the folder names are written.
+- The pages are now about 180 small scripts. Over a slow connection the first visit takes longer: about half a second more in a test with 60 ms per answer.
+
 ## 2.0.2
 
 Twelve fixes. No page gets a new design.
