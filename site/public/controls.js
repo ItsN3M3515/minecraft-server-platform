@@ -1,66 +1,156 @@
-// Same-origin owner capability. Preview/example mode can never enable writes.
+// The owner's start, stop and restart buttons: which are allowed, sending a command, following it to its end.
+
+const ACTIONS_ADDRESS = '/api/servers/survival/actions';
+const REQUEST_LIMIT_MS = 10000;
+const FOLLOW_EVERY_MS = 1200;
+
+const POWER_ACTIONS = ['start', 'stop', 'restart'];
+const OPERATION_STATUSES = ['pending', 'completed', 'uncertain'];
+
+const NOT_CONNECTED = 'Status only. Controls not connected.';
+const CONNECTED = 'Owner controls connected.';
+
+/** Example mode never calls initialize, so it can never send a command. */
 export function createControls({ onChange, onSettled }) {
-  let enabled = false, csrf = '', token = '', busy = false, blocked = false, pending = null, feedback = false, review = false;
-  let message = 'Status only. Controls not connected.';
-  const update = () => onChange();
-  const json = async (url, options = {}) => {
-    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10000), ...options });
-    const body = await response.json();
-    if (!response.ok) throw new Error(body.error || 'REQUEST_FAILED');
-    return body;
-  };
-  function validOperation(value) {
-    return value && /^[0-9a-f-]{36}$/.test(value.id) && ['start', 'stop', 'restart'].includes(value.action) && ['pending', 'completed', 'uncertain'].includes(value.status);
+  let enabled = false;
+  let busy = false;
+  let blocked = false;       // the last command has no certain outcome
+  let needsReview = false;   // the server still holds an older command without a certain outcome
+  let sessionFailed = false;
+  let token = '';
+  let message = NOT_CONNECTED;
+
+  function show(newMessage) {
+    message = newMessage;
+    onChange();
   }
-  async function follow(operation) {
-    if (!validOperation(operation)) throw new Error('INVALID_RESPONSE');
-    pending = operation.id; busy = true; message = `Server ${operation.action} requested. Waiting for the command result…`; update();
-    while (operation.status === 'pending') {
-      await new Promise(resolve => setTimeout(resolve, 1200));
-      operation = await json(`/api/servers/survival/actions/${pending}`);
-      if (!validOperation(operation) || operation.id !== pending) throw new Error('INVALID_RESPONSE');
+
+  async function initialize() {
+    try {
+      const session = await requestJson('/api/session');
+      readSession(session);
+      if (session.active && enabled) await follow(session.active);
+    } catch {
+      enabled = false;
+      sessionFailed = true;
+      message = 'Owner access could not be verified. Server controls are locked.';
     }
-    blocked = operation.status !== 'completed';
-    message = blocked ? 'Command outcome needs review. Check server status before another action.' : 'Command finished. Reading the actual server state…';
-    await onSettled();
-    if (!blocked) message = 'Owner controls connected.';
-    busy = false; pending = null; update();
+    onChange();
   }
+
+  function readSession(session) {
+    // Data pages need the token even while the buttons wait for a review.
+    token = isToken(session.csrf) ? session.csrf : '';
+    enabled = session.controls === true && token !== '';
+    needsReview = session.reason === 'REVIEW_REQUIRED';
+    sessionFailed = false;
+
+    if (enabled) message = CONNECTED;
+    else if (needsReview) message = 'A previous command needs review. Server controls are locked.';
+    else message = NOT_CONNECTED;
+  }
+
+  function canRun(action, serverState) {
+    if (!enabled || busy || blocked) return false;
+    if (action === 'start') return serverState.id === 'stopped';
+    return ['running', 'generating'].includes(serverState.id);
+  }
+
+  async function request(action, serverState) {
+    if (!canRun(action, serverState)) return;
+
+    busy = true;
+    show('Sending the server request…');
+
+    const id = crypto.randomUUID();
+    try {
+      await follow(await sendCommand(id, action, token));
+    } catch {
+      await recoverLostAnswer(id);
+    }
+  }
+
+  // The command may have run although its answer was lost, so it is looked up and never sent again.
+  async function recoverLostAnswer(id) {
+    blocked = true;
+    busy = false;
+    show('Result unknown. Refresh status first.');
+
+    try {
+      const operation = await requestJson(`${ACTIONS_ADDRESS}/${id}`);
+      if (isOperation(operation)) await follow(operation);
+    } catch { /* The buttons stay locked. */ }
+  }
+
+  async function follow(operation) {
+    if (!isOperation(operation)) throw new Error('INVALID_RESPONSE');
+
+    busy = true;
+    show(`Server ${operation.action} requested. Waiting for the command result…`);
+
+    const finished = await waitUntilFinished(operation);
+    blocked = finished.status !== 'completed';
+    message = blocked
+      ? 'Command outcome needs review. Check server status before another action.'
+      : 'Command finished. Reading the actual server state…';
+    await onSettled();
+
+    busy = false;
+    show(blocked ? message : CONNECTED);
+  }
+
+  // One word the page turns into a plain sentence.
+  function mode() {
+    if (busy) return 'busy';
+    if (blocked || needsReview) return 'locked';
+    return enabled ? 'ready' : 'readonly';
+  }
+
   return {
-    can: (action, state) => enabled && !busy && !blocked && (action === 'start' ? state.id === 'stopped' : ['running', 'generating'].includes(state.id)),
+    initialize,
+    request,
+    can: canRun,
+    mode,
     message: () => message,
-    // One word the page turns into a plain sentence: ready, busy, locked or readonly.
-    mode: () => busy ? 'busy' : blocked || review ? 'locked' : enabled ? 'ready' : 'readonly',
     connected: () => enabled && !blocked,
     token: () => token,
-    owner: () => Boolean(token),
-    showFeedback: () => enabled || feedback,
-    async initialize() {
-      try {
-        const session = await json('/api/session');
-        enabled = session.controls === true && typeof session.csrf === 'string' && /^[a-f0-9]{64}$/.test(session.csrf);
-        csrf = enabled ? session.csrf : '';
-        // Data pages need the token even while power controls wait for a review.
-        token = typeof session.csrf === 'string' && /^[a-f0-9]{64}$/.test(session.csrf) ? session.csrf : '';
-        feedback = review = session.reason === 'REVIEW_REQUIRED';
-        message = enabled ? 'Owner controls connected.' : session.reason === 'REVIEW_REQUIRED' ? 'A previous command needs review. Server controls are locked.' : 'Status only. Controls not connected.';
-        if (session.active && enabled) await follow(session.active);
-      } catch { enabled = false; feedback = true; message = 'Owner access could not be verified. Server controls are locked.'; }
-      update();
-    },
-    async request(action, state) {
-      if (!(enabled && !busy && !blocked && (action === 'start' ? state.id === 'stopped' : ['running', 'generating'].includes(state.id)))) return;
-      busy = true; message = 'Sending the server request…'; update();
-      const id = crypto.randomUUID();
-      try {
-        const operation = await json('/api/servers/survival/actions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Panel-CSRF': csrf }, body: JSON.stringify({ id, action }) });
-        await follow(operation);
-      } catch {
-        // A lost POST response is uncertain, not a reason to repeat a power action.
-        blocked = true; busy = false;
-        message = 'Result unknown. Refresh status first.'; update();
-        try { const operation = await json(`/api/servers/survival/actions/${id}`); if (validOperation(operation)) await follow(operation); } catch { /* Keep writes locked. */ }
-      }
-    },
+    owner: () => token !== '',
+    showFeedback: () => enabled || needsReview || sessionFailed,
   };
+}
+
+function sendCommand(id, action, token) {
+  return requestJson(ACTIONS_ADDRESS, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Panel-CSRF': token },
+    body: JSON.stringify({ id, action }),
+  });
+}
+
+async function waitUntilFinished(operation) {
+  let latest = operation;
+  while (latest.status === 'pending') {
+    await new Promise(resolve => setTimeout(resolve, FOLLOW_EVERY_MS));
+    latest = await requestJson(`${ACTIONS_ADDRESS}/${operation.id}`);
+    if (!isOperation(latest) || latest.id !== operation.id) throw new Error('INVALID_RESPONSE');
+  }
+  return latest;
+}
+
+async function requestJson(address, options = {}) {
+  const response = await fetch(address, { cache: 'no-store', signal: AbortSignal.timeout(REQUEST_LIMIT_MS), ...options });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || 'REQUEST_FAILED');
+  return body;
+}
+
+function isToken(value) {
+  return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+}
+
+function isOperation(value) {
+  return value
+    && /^[0-9a-f-]{36}$/.test(value.id)
+    && POWER_ACTIONS.includes(value.action)
+    && OPERATION_STATUSES.includes(value.status);
 }

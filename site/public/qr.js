@@ -1,47 +1,176 @@
 // Draws one QR code size: version 5, level L, up to 106 bytes. Made here, so the authenticator secret never
 // goes to somebody else's QR service.
-const SIZE = 37, DATA = 108, CHECK = 26;
-const EXP = [], LOG = [];
-for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x > 255) x ^= 0x11d; }
-const times = (a, b) => a && b ? EXP[(LOG[a] + LOG[b]) % 255] : 0;
 
-function codewords(text) {
-  const bytes = new TextEncoder().encode(text); if (bytes.length > DATA - 2) throw new Error('Too long for this QR code');
-  const bits = '0100' + bytes.length.toString(2).padStart(8, '0') + [...bytes].map(b => b.toString(2).padStart(8, '0')).join('') + '0000';
-  const data = bits.match(/.{8}/g).map(b => parseInt(b, 2));
-  for (let pad = 0xec; data.length < DATA; pad ^= 0xec ^ 0x11) data.push(pad);
-  let divisor = [1];
-  for (let i = 0; i < CHECK; i++) { const next = [...divisor, 0]; divisor.forEach((c, j) => { next[j + 1] ^= times(c, EXP[i]); }); divisor = next; }
-  const rest = [...data, ...Array(CHECK).fill(0)];
-  for (let i = 0; i < DATA; i++) { const lead = rest[i]; divisor.forEach((c, j) => { rest[i + j] ^= times(c, lead); }); }
-  return [...data, ...rest.slice(DATA)];
-}
+const SIZE = 37;                 // squares on each side
+const DATA_BYTES = 108;
+const CHECK_BYTES = 26;
+const LENGTH_AND_MODE_BYTES = 2;
+const PADDING = [0xec, 0x11];    // written in turns after the text
+const BYTE_MODE = '0100';
+const END_OF_TEXT = '0000';
+
+const CORNER_SIZE = 9;           // a corner square with its light border
+const ALIGNMENT_START = 28;
+const ALIGNMENT_SIZE = 5;
+const TIMING_LINE = 6;
+
+// Level L with mask 0, and its own check bits.
+const FORMAT = 0b111011111000100;
+const FORMAT_BITS = 15;
+
+const QUIET_BORDER = 4;
+
 /** Rows of true (dark) and false. */
 export function qr(text) {
   const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
-  const square = (top, left, n, dark) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (grid[top + y]?.[left + x] !== undefined) grid[top + y][left + x] = dark(y, x); };
-  const ring = n => (y, x) => Math.max(Math.abs(y - n), Math.abs(x - n));
-  for (const [y, x] of [[0, 0], [0, SIZE - 7], [SIZE - 7, 0]]) { const r = ring(4); square(y - 1, x - 1, 9, (a, b) => ![2, 4].includes(r(a, b))); }
-  { const r = ring(2); square(28, 28, 5, (a, b) => r(a, b) !== 1); }
-  for (let i = 8; i < SIZE - 8; i++) grid[6][i] = grid[i][6] = i % 2 === 0;
-  // Level L with mask 0, and its own check bits.
-  const format = 0b111011111000100, bit = i => !!(format >> i & 1);
-  for (let i = 0; i < 15; i++) {
-    const a = i < 6 ? i : i < 8 ? i + 1 : SIZE - 15 + i, b = i < 8 ? SIZE - 1 - i : i < 9 ? 7 : 14 - i;
-    grid[a][8] = bit(i); grid[8][b] = bit(i);
-  }
-  grid[SIZE - 8][8] = true;
-  const stream = codewords(text).map(c => c.toString(2).padStart(8, '0')).join(''); let at = 0;
-  for (let right = SIZE - 1, up = true; right > 0; right -= 2, up = !up) {
-    if (right === 6) right = 5;
-    for (let i = 0; i < SIZE; i++) for (const x of [right, right - 1]) {
-      const y = up ? SIZE - 1 - i : i;
-      if (grid[y][x] === null) grid[y][x] = (stream[at++] === '1') !== ((y + x) % 2 === 0);
-    }
-  }
+  drawCorners(grid);
+  drawAlignmentSquare(grid);
+  drawTimingLines(grid);
+  drawFormat(grid);
+  drawText(grid, codewords(text));
   return grid;
 }
+
+function drawCorners(grid) {
+  const farSide = SIZE - 7;
+  for (const [top, left] of [[0, 0], [0, farSide], [farSide, 0]]) {
+    drawRings(grid, { top: top - 1, left: left - 1, size: CORNER_SIZE, lightRings: [2, 4] });
+  }
+}
+
+function drawAlignmentSquare(grid) {
+  drawRings(grid, { top: ALIGNMENT_START, left: ALIGNMENT_START, size: ALIGNMENT_SIZE, lightRings: [1] });
+}
+
+// Rings are counted from the middle square, which is ring 0.
+function drawRings(grid, { top, left, size, lightRings }) {
+  const middle = (size - 1) / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const isInside = grid[top + y]?.[left + x] !== undefined;
+      const ring = Math.max(Math.abs(y - middle), Math.abs(x - middle));
+      if (isInside) grid[top + y][left + x] = !lightRings.includes(ring);
+    }
+  }
+}
+
+function drawTimingLines(grid) {
+  for (let i = 8; i < SIZE - 8; i++) {
+    const isDark = i % 2 === 0;
+    grid[TIMING_LINE][i] = isDark;
+    grid[i][TIMING_LINE] = isDark;
+  }
+}
+
+function drawFormat(grid) {
+  for (let i = 0; i < FORMAT_BITS; i++) {
+    const isDark = Boolean(FORMAT >> i & 1);
+    grid[formatRow(i)][8] = isDark;
+    grid[8][formatColumn(i)] = isDark;
+  }
+  grid[SIZE - 8][8] = true;
+}
+
+// Both copies of the format step over the timing line.
+function formatRow(i) {
+  if (i < 6) return i;
+  if (i < 8) return i + 1;
+  return SIZE - FORMAT_BITS + i;
+}
+
+function formatColumn(i) {
+  if (i < 8) return SIZE - 1 - i;
+  if (i === 8) return 7;
+  return FORMAT_BITS - 1 - i;
+}
+
+function drawText(grid, bytes) {
+  const bits = bytes.map(inBits).join('');
+  let next = 0;
+  for (const [y, x] of writingOrder()) {
+    if (grid[y][x] !== null) continue;
+    const isMasked = (y + x) % 2 === 0;
+    grid[y][x] = (bits[next++] === '1') !== isMasked;
+  }
+}
+
+// Two columns at a time from the right, first upwards, then downwards, and so on.
+function* writingOrder() {
+  let goesUp = true;
+  for (let right = SIZE - 1; right > 0; right -= 2) {
+    if (right === TIMING_LINE) right--;
+    for (let i = 0; i < SIZE; i++) {
+      const y = goesUp ? SIZE - 1 - i : i;
+      yield [y, right];
+      yield [y, right - 1];
+    }
+    goesUp = !goesUp;
+  }
+}
+
+function codewords(text) {
+  const data = dataBytes(text);
+  return [...data, ...checkBytes(data)];
+}
+
+function dataBytes(text) {
+  const bytes = [...new TextEncoder().encode(text)];
+  if (bytes.length > DATA_BYTES - LENGTH_AND_MODE_BYTES) throw new Error('Too long for this QR code');
+
+  const bits = BYTE_MODE + inBits(bytes.length) + bytes.map(inBits).join('') + END_OF_TEXT;
+  const data = bits.match(/.{8}/g).map(byte => parseInt(byte, 2));
+  for (let i = 0; data.length < DATA_BYTES; i++) data.push(PADDING[i % 2]);
+  return data;
+}
+
+// Reed-Solomon error correction: the remainder of dividing the data by a fixed polynomial.
+function checkBytes(data) {
+  const divisor = checkDivisor();
+  const remainder = [...data, ...Array(CHECK_BYTES).fill(0)];
+  for (let i = 0; i < DATA_BYTES; i++) {
+    const lead = remainder[i];
+    divisor.forEach((factor, j) => { remainder[i + j] ^= multiply(factor, lead); });
+  }
+  return remainder.slice(DATA_BYTES);
+}
+
+function checkDivisor() {
+  let divisor = [1];
+  for (let i = 0; i < CHECK_BYTES; i++) {
+    const longer = [...divisor, 0];
+    divisor.forEach((factor, j) => { longer[j + 1] ^= multiply(factor, powers[i]); });
+    divisor = longer;
+  }
+  return divisor;
+}
+
+function inBits(byte) {
+  return byte.toString(2).padStart(8, '0');
+}
+
+// Multiplication as QR codes define it for bytes: add the logarithms, look the power up.
+const powers = [];
+const logarithms = [];
+for (let i = 0, value = 1; i < 255; i++) {
+  powers[i] = value;
+  logarithms[value] = i;
+  value <<= 1;
+  if (value > 255) value ^= 0x11d;
+}
+
+function multiply(a, b) {
+  if (!a || !b) return 0;
+  return powers[(logarithms[a] + logarithms[b]) % 255];
+}
+
 export function qrPicture(text, label) {
-  const full = SIZE + 8, dark = qr(text).map((row, y) => row.map((on, x) => on ? `M${x + 4} ${y + 4}h1v1h-1z` : '').join('')).join('');
-  return `<svg class="qr" viewBox="0 0 ${full} ${full}" role="img" aria-label="${label}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${full}v${full}H0z"/><path d="${dark}"/></svg>`;
+  const side = SIZE + 2 * QUIET_BORDER;
+  const darkSquares = qr(text).flatMap((row, y) => row.map((isDark, x) => {
+    return isDark ? `M${x + QUIET_BORDER} ${y + QUIET_BORDER}h1v1h-1z` : '';
+  })).join('');
+
+  return `<svg class="qr" viewBox="0 0 ${side} ${side}" role="img" aria-label="${label}" shape-rendering="crispEdges">`
+    + `<path fill="#fff" d="M0 0h${side}v${side}H0z"/>`
+    + `<path d="${darkSquares}"/>`
+    + '</svg>';
 }
