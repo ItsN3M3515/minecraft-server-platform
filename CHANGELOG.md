@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.0.4
+
+Fixes for old bugs. No page gets a new design.
+
+**Accounts**
+
+- The password of a new account could appear again on the page when you left while the account was being made. It is now shown only on the page where you made it.
+- A signed request from the last minute could be accepted a second time after the website restarted.
+- Answers to the login, passkey and player code pages that arrive after you left the page no longer change the page that is open.
+
+**Uploads and files**
+
+- A double click could start two uploads.
+- A world archive that was cut off could be accepted as complete. It is now refused.
+- Text typed in a file while it was being saved could be lost.
+
+**Pages**
+
+- The power buttons could stay on "busy" when the connection was lost. They now lock and ask you to refresh the status.
+- The console could show old lines late after you sent a command or left the page.
+- The world map always had the title "Survival". It now shows the name of your server.
+- Requests with something other than text where text is needed are refused.
+
 ## 2.0.3
 
 The code of the pages is rewritten so that people can read it. Pages look and work as before.
