@@ -18,10 +18,16 @@ export function staticFiles({ headers, identity }) {
   return async (pathname, res) => {
     const name = pathname === '/' ? 'index.html' : pathname.slice(1);
     // Only names found in the folder are opened, so no address can point anywhere else.
-    if (!path.extname(name) || !(await readdir(pages, { recursive: true })).includes(name)) return void res.writeHead(404, headers).end('Not found');
+    if (!path.extname(name) || !(await fileNames()).includes(name)) return void res.writeHead(404, headers).end('Not found');
     let raw = await readFile(path.join(pages, name));
     if (name === 'identity.js') raw = String(raw).replace(/Object\.freeze\(\{ name: 'Minecraft'.*\}\);/, () => `Object.freeze(${JSON.stringify(identity())});`);
     if (name === 'index.html') raw = String(raw).replace('<title>Minecraft</title>', () => `<title>${identity().name.replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;')}</title>`);
     res.writeHead(200, { ...headers, 'content-type': TYPES[path.extname(name)] || 'application/octet-stream' }).end(raw);
   };
+}
+
+/** Every file in the folder, written as in an address on Windows too: "app/draw.js", not "app\draw.js". */
+async function fileNames() {
+  const names = await readdir(pages, { recursive: true });
+  return names.map(name => name.split(path.sep).join('/'));
 }

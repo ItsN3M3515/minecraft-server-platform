@@ -30,6 +30,22 @@ async function ask(url, body, headers = {}) {
   return { status: r.status, text, json, headers: r.headers };
 }
 const until = async (what, good) => { for (let i = 0; i < 150; i++) { const { json } = await ask('/api/state'); if (good(json)) return json; await wait(40); } assert.fail(`never ${what}: ${JSON.stringify((await ask('/api/state')).json.action)}`); };
+/** The answers for an address and for everything it links to with "./" or "../". */
+async function linkedFiles(address, found = new Map()) {
+  if (found.has(address)) return found;
+  const answer = await ask(address);
+  found.set(address, answer);
+
+  const mayLink = /\/$|\.(js|css)$/.test(address);
+  const links = mayLink ? answer.text.matchAll(/["'](\.{1,2}\/[^"'?\s]+\.[a-z0-9]+)["']/gi) : [];
+  for (const [, link] of links) await linkedFiles(new URL(link, base + address).pathname, found);
+  return found;
+}
+/** Sends the address exactly as written; fetch() would tidy it first. */
+const statusOf = address => new Promise((resolve, reject) => {
+  const request = http.get({ port: app.port, host: '127.0.0.1', path: address }, answer => { answer.resume(); resolve(answer.statusCode); });
+  request.on('error', reject);
+});
 const act = (kind, more = {}) => ask('/api/action', { id: crypto.randomUUID(), kind, ...more });
 
 before(async () => {
@@ -65,6 +81,16 @@ test('visitors see the site and nothing private', async () => {
   assert.notEqual((await act('start')).status, 200); assert.equal(game.state, 'offline');
   // A name that is not this machine's: someone else's page pointing here.
   assert.equal(await new Promise(ok => http.get({ port: app.port, host: '127.0.0.1', headers: { host: 'evil.example' } }, r => { r.resume(); ok(r.statusCode); })), 421);
+});
+test('every file that the pages link to is served, also from subfolders', async () => {
+  const found = await linkedFiles('/');
+  assert.ok(found.has('/app.js') && found.has('/fonts/Monocraft.ttf') && found.has('/art/stone.png'));
+  for (const [file, answer] of found) assert.equal(answer.status, 200, file);
+});
+test('an address with a way out of the pages folder is not served', async () => {
+  for (const outside of ['/art/../../src/worker.js', '/art/..%2f..%2fsrc/worker.js', '/art%2fstone.png', '/art\\..\\..\\src\\worker.js', '/art', '/art/']) {
+    assert.equal(await statusOf(outside), 404, outside);
+  }
 });
 test('the owner logs in; a wrong password does not', async () => {
   const wrong = await ask('/api/login', { username: login.username, key: await passwordKey(login.username, 'another password'), check: '' }); assert.notEqual(wrong.status, 200);
