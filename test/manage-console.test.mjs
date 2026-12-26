@@ -11,7 +11,11 @@ function rememberCommands(t, commands) {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   const value = { getItem: key => kept[key] ?? null, setItem: (key, text) => { kept[key] = text; } };
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value });
-  t.after(() => Object.defineProperty(globalThis, 'localStorage', original));
+  // Node 24 has no localStorage of its own to put back.
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
   return () => JSON.parse(kept['panel:console-history']);
 }
 
