@@ -53,7 +53,7 @@ const GAME_RULE_MAX = 2147483647;
 
 /** One check per operation. Each looks at the exact set of fields first, then at every value. */
 const CHECKS = {
-  console: request => hasFields(request) || (hasFields(request, 'since') && LOG_POSITION.test(request.since)),
+  console: request => hasFields(request) || (hasFields(request, 'since') && isText(request.since, LOG_POSITION)),
   command: request => hasFields(request, 'text') && isCommand(request.text),
 
   players: hasNoFields,
@@ -78,8 +78,8 @@ const CHECKS = {
 
   mods: hasNoFields,
   'mod-toggle': request => hasFields(request, 'enabled', 'file')
-    && MOD_FILE.test(request.file) && typeof request.enabled === 'boolean',
-  'mod-install': request => hasFields(request, 'slug') && MOD_SLUG.test(request.slug),
+    && isText(request.file, MOD_FILE) && typeof request.enabled === 'boolean',
+  'mod-install': request => hasFields(request, 'slug') && isText(request.slug, MOD_SLUG),
 
   updates: hasNoFields,
   'update-plan': hasNoFields,
@@ -118,6 +118,7 @@ function hasNoFields(request) {
   return hasFields(request);
 }
 
+// A pattern alone would also accept a list with one text in it.
 function isText(value, pattern) {
   return typeof value === 'string' && pattern.test(value);
 }
@@ -132,7 +133,7 @@ function isCommand(text) {
 function isPlayerRequest(request) {
   if (!PLAYER_ACTIONS.includes(request.action)) return false;
   if (request.action.startsWith('allowlist-')) return hasFields(request, 'action');
-  return hasFields(request, 'action', 'name') && PLAYER_NAME.test(request.name);
+  return hasFields(request, 'action', 'name') && isText(request.name, PLAYER_NAME);
 }
 
 function isPath(value) {
@@ -162,7 +163,7 @@ function isFileWrite(request) {
     && request.path !== ''
     && typeof request.content === 'string'
     && Buffer.byteLength(request.content) <= EDITED_FILE_BYTES
-    && FILE_TIME.test(request.mtime);
+    && isText(request.mtime, FILE_TIME);
 }
 
 function isFileAction(request) {
@@ -174,7 +175,7 @@ function isFileAction(request) {
 }
 
 function isSettingsSave(request) {
-  if (!hasFields(request, 'mtime', 'values') || !FILE_TIME.test(request.mtime)) return false;
+  if (!hasFields(request, 'mtime', 'values') || !isText(request.mtime, FILE_TIME)) return false;
   const { values } = request;
   if (!values || typeof values !== 'object' || Array.isArray(values)) return false;
 

@@ -151,6 +151,8 @@ for (const [kind, make] of Object.entries(makers)) describe(kind, () => {
       for await (const c of tar(names.map(([name, b]) => ({ name, size: b.length, open: () => [b] })))) parts.push(c);
       const evil = []; for await (const c of tar([{ name: '../outside.txt', size: 1, open: () => [Buffer.from('x')] }])) evil.push(c);
       const bad = await send({ op: 'world-upload', name: 'w.tar', size: Buffer.concat(evil).length }, Buffer.concat(evil)); assert.equal(JSON.parse(bad.out).error, 'BAD_ARCHIVE'); assert.ok(existsSync(path.join(folder, 'world/level.dat')));
+      // Cut off between two files: every file so far is whole, but the block of zeros at the end is missing.
+      const cut = Buffer.concat(parts).subarray(0, -1024), short = await send({ op: 'world-upload', name: 'w.tar', size: cut.length }, cut); assert.equal(JSON.parse(short.out).error, 'BAD_ARCHIVE'); assert.ok(existsSync(path.join(folder, 'world/level.dat')));
       const body = Buffer.concat(parts), up = await send({ op: 'world-upload', name: 'w.tar', size: body.length }, body); assert.equal(JSON.parse(up.out).ok, true, String(up.out));
       assert.equal((await good('leaderboard')).facts.worldDays, 99); assert.equal(readFileSync(path.join(folder, 'world/region/r.mca'), 'utf8'), 'theirs');
       const down = await send({ op: 'world-download' }); assert.match(JSON.parse(down.out.subarray(0, down.out.indexOf(10))).name, /^world-.*\.tar$/); assert.equal((down.out.length - down.out.indexOf(10) - 1) % 512, 0);

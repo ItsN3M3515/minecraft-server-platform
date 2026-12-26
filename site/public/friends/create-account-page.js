@@ -14,6 +14,8 @@ export function createCreateAccountPage({ session, post, draw, onRanksChange }) 
     isBusy: false,
     ...emptyForm(),
   };
+  // Changes when the page is left, so an account made after that does not show its password.
+  let visit = 0;
 
   function view() {
     const { data, notice, draft, isOpen, made } = page;
@@ -46,6 +48,7 @@ export function createCreateAccountPage({ session, post, draw, onRanksChange }) 
     if (problem) return say('warn', problem);
     if (session.example) return say('info', 'Example data: nothing is sent.');
 
+    const startedIn = visit;
     page.isBusy = true;
     say('info', 'Creating…');
     try {
@@ -54,8 +57,13 @@ export function createCreateAccountPage({ session, post, draw, onRanksChange }) 
       const ranks = await post('/api/ranks', { op: 'person-create', ...person });
 
       onRanksChange(ranks);
-      Object.assign(page, emptyForm(), { data: ranks });
-      page.made = { username, password, rank: findRole(ranks, role)?.name ?? 'Visitor' };
+      page.data = ranks;
+      if (startedIn === visit) {
+        Object.assign(page, emptyForm());
+        page.made = { username, password, rank: findRole(ranks, role)?.name ?? 'Visitor' };
+      } else {
+        page.notice = ['ok', `Account ${username} created.`];
+      }
     } catch (error) {
       page.notice = ['warn', error.text || 'No answer. Check Ranks: the account may exist.'];
     }
@@ -107,6 +115,7 @@ export function createCreateAccountPage({ session, post, draw, onRanksChange }) 
   }
 
   function forget() {
+    visit++;
     Object.assign(page, emptyForm());
   }
 

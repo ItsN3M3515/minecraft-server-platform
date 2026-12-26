@@ -59,7 +59,12 @@ function knownOptions(words, ctx) {
 }
 
 function argumentAt(words) {
-  return COMMANDS[words[0].toLowerCase()]?.[words.length - 2];
+  return argumentsOf(words[0].toLowerCase())[words.length - 2];
+}
+
+// Any word can be typed, also one that every object has, such as "constructor".
+function argumentsOf(command) {
+  return Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : [];
 }
 
 function playerNames(ctx) {
@@ -194,8 +199,8 @@ function usageFrom(command, position) {
 }
 
 function usage(command) {
-  if (USAGE[command]) return USAGE[command].split(' ');
-  return (COMMANDS[command] || []).map(usageOf);
+  if (Object.hasOwn(USAGE, command)) return USAGE[command].split(' ');
+  return argumentsOf(command).map(usageOf);
 }
 
 function usageOf(argument) {

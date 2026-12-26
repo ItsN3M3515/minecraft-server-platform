@@ -27,16 +27,24 @@ export function createAccountActions({ page, site }) {
     const visit = page.visit;
     page.isBusy = true;
     page.tell('info', 'Saving…');
+    let account = null;
+    let notice = ['ok', doneText];
     try {
-      page.account = await site.post('/api/account', await makeChange());
-      page.notice = ['ok', doneText];
+      account = await site.post('/api/account', await makeChange());
       void site.refresh();
     } catch (error) {
-      page.notice = ['warn', error.text || 'Not saved: the site did not answer.'];
+      notice = ['warn', error.text || 'Not saved: the site did not answer.'];
     }
+    finish(visit, account, notice);
+  }
 
+  // An answer that comes after the page was left says nothing about the page that is open now.
+  function finish(visit, account, notice) {
+    if (visit !== page.visit) return;
+    page.account = account ?? page.account;
+    page.notice = notice;
     page.isBusy = false;
-    if (visit === page.visit) showResult();
+    showResult();
   }
 
   // After a refusal the page is not drawn again, so nothing typed is lost.
@@ -115,18 +123,16 @@ export function createAccountActions({ page, site }) {
 
     page.isBusy = true;
     page.tell('info', 'Waiting for your device…');
+    let account = null;
+    let notice = ['ok', 'Passkey added.'];
     try {
       const question = await site.post('/api/passkey/question', { for: 'add' });
-      page.account = await site.post('/api/passkey/add', await makePasskey(question));
-      page.notice = ['ok', 'Passkey added.'];
+      account = await site.post('/api/passkey/add', await makePasskey(question));
       void site.refresh();
     } catch (error) {
-      page.notice = ['warn', passkeyError(error)];
+      notice = ['warn', passkeyError(error)];
     }
-
-    if (visit !== page.visit) return;
-    page.isBusy = false;
-    showResult();
+    finish(visit, account, notice);
   }
 
   async function startAuthenticator() {

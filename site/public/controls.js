@@ -26,15 +26,17 @@ export function createControls({ onChange, onSettled }) {
   }
 
   async function initialize() {
+    let running = null;
     try {
       const session = await requestJson('/api/session');
       readSession(session);
-      if (session.active && enabled) await follow(session.active);
+      running = session.active;
     } catch {
       enabled = false;
       sessionFailed = true;
       message = 'Owner access could not be verified. Server controls are locked.';
     }
+    if (running && enabled) await followOrRecover(running.id, () => running);
     onChange();
   }
 
@@ -63,8 +65,12 @@ export function createControls({ onChange, onSettled }) {
     show('Sending the server request…');
 
     const id = crypto.randomUUID();
+    await followOrRecover(id, () => sendCommand(id, action, token));
+  }
+
+  async function followOrRecover(id, readOperation) {
     try {
-      await follow(await sendCommand(id, action, token));
+      await follow(await readOperation());
     } catch {
       await recoverLostAnswer(id);
     }
@@ -72,14 +78,19 @@ export function createControls({ onChange, onSettled }) {
 
   // The command may have run although its answer was lost, so it is looked up and never sent again.
   async function recoverLostAnswer(id) {
-    blocked = true;
-    busy = false;
-    show('Result unknown. Refresh status first.');
-
+    lockAsUnknown();
     try {
       const operation = await requestJson(`${ACTIONS_ADDRESS}/${id}`);
       if (isOperation(operation)) await follow(operation);
-    } catch { /* The buttons stay locked. */ }
+    } catch {
+      lockAsUnknown();
+    }
+  }
+
+  function lockAsUnknown() {
+    blocked = true;
+    busy = false;
+    show('Result unknown. Refresh status first.');
   }
 
   async function follow(operation) {

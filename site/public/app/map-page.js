@@ -1,7 +1,7 @@
 // The World map page: the real map of one dimension, in a frame.
 import { dimensions, mapViewerURL } from '../map-config.js';
 import { icon, LEGAL, routeLink } from './html.js';
-import { currentState, exampleMode, friends } from './state.js';
+import { currentState, exampleMode, friends, worldTitle } from './state.js';
 
 export function mapPage(route) {
   const selected = dimensionOf(route);
@@ -21,7 +21,7 @@ function dimensionOf(route) {
 function heading() {
   return [
     '<div class="map-page-heading"><div>',
-    '<p class="eyebrow">SURVIVAL / EXPLORE</p><h1 class="mc-title">World map</h1></div>',
+    `<p class="eyebrow">${worldTitle().toUpperCase()} / EXPLORE</p><h1 class="mc-title">World map</h1></div>`,
     `<a class="mc-button" href="${routeLink('overview')}">Back to overview ${icon('arrow')}</a></div>`,
   ].join('');
 }
@@ -58,7 +58,7 @@ function whyNoMap(selected) {
 // The map is served from the saved files on the host, so it also works while the
 // server is off; say which one the owner is seeing.
 export function mapCaption(route) {
-  return `<p class="map-caption">Survival · ${dimensionOf(route).name}${mapAge()}</p>`;
+  return `<p class="map-caption">${worldTitle()} · ${dimensionOf(route).name}${mapAge()}</p>`;
 }
 
 function mapAge() {

@@ -60,7 +60,15 @@ const SECURITY = {
 };
 
 export function createSiteServer({ key, data, readStatus = null, now = Date.now, log = () => {} }) {
-  const site = { secret: keyBytes(key), isFirstUse: createNonceMemory(now), data, readStatus, now, log };
+  const site = {
+    secret: keyBytes(key),
+    isFirstUse: createNonceMemory(now),
+    startedAt: now(),
+    data,
+    readStatus,
+    now,
+    log,
+  };
 
   return http.createServer(async (req, res) => {
     const send = (code, value) => {
@@ -159,11 +167,12 @@ export function openSeal(key, message) {
   }
 }
 
-function isValidNow(signed, req, { now, isFirstUse }) {
+function isValidNow(signed, req, { now, startedAt, isFirstUse }) {
   return signed.method === req.method
     && signed.target === req.url
     && Number.isSafeInteger(signed.ts)
     && Math.abs(now() - signed.ts) <= SIGNATURE_VALID_MS
+    && signed.ts >= startedAt   // the used numbers from before a restart are forgotten
     && /^[0-9a-f]{32}$/.test(String(signed.n))
     && /^[\w:-]{1,64}$/.test(String(signed.actor))
     && isFirstUse(signed.n);   // last, because it uses the number up

@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createManage } from '../site/public/manage.js';
+import { suggest } from '../site/public/complete.js';
+import { validRequest } from '../site/entrance/data-service.mjs';
 
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(resolve => setImmediate(resolve)); };
 function page(t, answers) {
@@ -100,4 +102,15 @@ test("a friend's refused power action is said, then cleared", async t => {
   assert.equal(friends.controls.failure(), null);
   assert.equal(changes, before + 1, 'the page redraws when the text ends');
   assert.match(readFileSync(new URL('../site/public/app/launchbar.js', import.meta.url), 'utf8'), /if \(friends && controls\.failure\(\)\) return \['warn', controls\.failure\(\)\]/);
+});
+
+test('a word that every JavaScript object has is not a command', () => {
+  assert.equal(suggest('constructor ', {}).hint, '');
+  assert.equal(suggest('tp ', {}).hint, '<player> <target>');
+});
+
+test('a request with a list where text belongs is refused', () => {
+  assert.equal(validRequest({ op: 'console', since: '123-456' }), true);
+  assert.equal(validRequest({ op: 'console', since: ['123-456'] }), false);
+  assert.equal(validRequest({ op: 'player', action: 'ban', name: ['Anna'] }), false);
 });

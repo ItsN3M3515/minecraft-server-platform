@@ -5,12 +5,14 @@ const POLL_MS = 2000;
 
 export function createPlayerCodeWatch({ page, get }) {
   let timer = null;
+  let round = 0;   // a new round makes an answer still on its way useless
 
   function isWaiting() {
     return page.shown === 'account' && page.account?.playerCode?.state === 'waiting';
   }
 
   function stop() {
+    round++;
     clearTimeout(timer);
   }
 
@@ -24,9 +26,9 @@ export function createPlayerCodeWatch({ page, get }) {
   }
 
   async function ask() {
-    const visit = page.visit;
+    const askedIn = round;
     const next = await readAccount();
-    if (visit !== page.visit || !isWaiting()) return;
+    if (askedIn !== round || !isWaiting()) return;
     if (!next || page.isBusy || next.playerCode?.state === 'waiting') return askLater();
 
     Object.assign(page.account, { player: next.player, playerCode: next.playerCode, online: next.online });

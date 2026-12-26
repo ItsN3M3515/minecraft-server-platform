@@ -16,6 +16,7 @@ export function createConsole({ connection, screen, playerNames, onlineNames, ru
   const state = { lines: [], cursor: null, running: null, error: null, notice: null };
   const help = createConsoleHelp({ connection, screen, playerNames, onlineNames, rules });
   let timer = null;
+  let lastReading = 0;   // a newer reading, or leaving the page, makes the older answer useless
 
   function view() {
     if (state.error && !state.lines.length) return failure(state.error, 'console-retry');
@@ -55,25 +56,34 @@ export function createConsole({ connection, screen, playerNames, onlineNames, ru
 
   function open() {
     help.reset();
-    readNewLines(screen.visit());
+    readNewLines();
   }
 
   function close() {
+    lastReading++;
     clearTimeout(timer);
   }
 
-  async function readNewLines(visit) {
+  // Replaces the reading that waits, and one still on its way: the next one brings those lines too.
+  function readLater(delay) {
+    lastReading++;
+    clearTimeout(timer);
+    timer = setTimeout(readNewLines, delay);
+  }
+
+  async function readNewLines() {
+    const reading = ++lastReading;
     help.refreshCatalogWhenDue();
 
     const since = state.cursor ? `?since=${encodeURIComponent(state.cursor)}` : '';
     const result = await connection.call(`/console${since}`);
-    if (visit !== screen.visit() || !screen.isShowing('console')) return;
+    if (reading !== lastReading) return;
 
     if (result?.ok) showReading(result);
     else showProblem(errorOf(result));
 
     const canReadAgain = !connection.example && state.error !== 'OWNER_ONLY';
-    if (canReadAgain) timer = setTimeout(() => readNewLines(visit), readAgainDelay());
+    if (canReadAgain) readLater(readAgainDelay());
   }
 
   function readAgainDelay() {
@@ -114,6 +124,7 @@ export function createConsole({ connection, screen, playerNames, onlineNames, ru
   async function sendCommand(text) {
     if (!text.trim() || !connection.can('console.use')) return;
 
+    const visit = screen.visit();
     const command = text.trim().replace(/^\//, '');
     const result = await connection.call('/console', { text });
     if (result?.ok) help.remember(command);
@@ -121,16 +132,15 @@ export function createConsole({ connection, screen, playerNames, onlineNames, ru
     state.notice = result?.ok ? { tone: 'ok', text: `Sent /${command}` } : refusal(result);
     const box = screen.find('#console-note');
     if (box) box.innerHTML = noticeNote(state.notice);
-    if (!result?.ok) return;
+    if (!result?.ok || visit !== screen.visit()) return;
 
     clearCommand(text);
-    clearTimeout(timer);
-    setTimeout(() => readNewLines(screen.visit()), READ_AFTER_COMMAND_MS);
+    readLater(READ_AFTER_COMMAND_MS);
   }
 
   // Text typed while the command was on its way stays.
   function clearCommand(sentText) {
-    const input = screen.element().querySelector('#console-command');
+    const input = screen.find('#console-command');
     if (!input || input.value !== sentText) return;
 
     input.value = '';

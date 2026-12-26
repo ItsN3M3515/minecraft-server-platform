@@ -54,7 +54,10 @@ export function createFileEditor({ connection, screen, state, readFolder }) {
   }
 
   async function openFile(path, { keepNotice = false } = {}) {
+    const openBefore = state.file;
     const result = await connection.call(`/files/content?path=${encodeURIComponent(path)}`);
+    if (state.file !== openBefore) return;   // closed, or another file was opened meanwhile
+
     if (result?.ok) {
       state.file = result;
       state.isDirty = false;
@@ -70,29 +73,34 @@ export function createFileEditor({ connection, screen, state, readFolder }) {
     const text = screen.find('#file-text')?.value;
     if (text == null) return;
 
+    // The page draws the draft, so nothing typed is lost, whatever the answer is.
+    state.draft = text;
+    state.isDirty = true;
     state.notice = { tone: 'info', text: 'Saving…' };
-    drawKeepingText(text);
-
-    const { path, mtime } = state.file;
-    const result = await connection.call('/files/content', { path, content: text, mtime });
-    if (result?.ok) {
-      state.notice = { tone: 'ok', text: savedText(result.backup) };
-      await openFile(state.file.path, { keepNotice: true });
-    } else {
-      state.notice = refusal(result);
-      drawKeepingText(text);
-      state.isDirty = true;
-    }
-  }
-
-  function savedText(backup) {
-    const restart = PROPERTIES_FILE.test(state.file.path) ? ' Restart to apply.' : '';
-    return `Saved. Previous version: ${backup}.${restart}`;
-  }
-
-  function drawKeepingText(text) {
     screen.draw();
-    screen.element().querySelector('#file-text').value = text;
+
+    const { file } = state;
+    const { path, mtime } = file;
+    const result = await connection.call('/files/content', { path, content: text, mtime });
+    const notice = result?.ok ? { tone: 'ok', text: savedText(path, result.backup) } : refusal(result);
+    if (state.file !== file) {
+      state.notice = { ...notice, text: `${path}: ${notice.text}` };
+    } else {
+      state.notice = notice;
+      if (result?.ok) await showSaved(path, text);
+    }
+    screen.draw();
+  }
+
+  async function showSaved(path, sentText) {
+    await openFile(path, { keepNotice: true });
+    const isTypedSince = state.file?.path === path && state.draft !== sentText;
+    if (isTypedSince) state.isDirty = true;
+  }
+
+  function savedText(path, backup) {
+    const restart = PROPERTIES_FILE.test(path) ? ' Restart to apply.' : '';
+    return `Saved. Previous version: ${backup}.${restart}`;
   }
 
   // Unsaved text needs a second click on Back.

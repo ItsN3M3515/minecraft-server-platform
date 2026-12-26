@@ -91,6 +91,7 @@ export async function* untar(source) {
     if (left) for await (const _ of r.chunks(left)) { /* passed over */ }
     await r.exact(padding(folder ? 0 : n).length);
   }
+  throw bad();   // it ended without its block of zeros: the rest is missing
 }
 
 // ---- zip ----

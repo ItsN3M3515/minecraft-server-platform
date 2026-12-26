@@ -50,7 +50,7 @@ export function createLoginActions({ page, post, humanCheck }) {
       humanCheck.askAgain();
       button.disabled = false;
     } finally {
-      page.isBusy = false;
+      if (visit === page.visit) page.isBusy = false;
     }
   }
 

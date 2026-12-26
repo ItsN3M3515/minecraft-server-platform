@@ -13,7 +13,7 @@ const WORLD_ARCHIVE_TYPES = '.zip,.tar,.tgz,.gz,application/zip,application/x-ta
 /** Shares the files page's `state`: the folder on the page, the open file and the notice. */
 export function createUploads({ connection, screen, state, readFolder, onTask }) {
   let question = null;   // "replace it?", waiting for an answer: { kind: 'file' or 'world', file }
-  let progress = null;   // the running upload: { kind ('file', 'world' or 'icon'), name, loaded, total }
+  let progress = null;   // the one upload, from the click until its result: { kind ('file', 'world' or 'icon'), name, loaded, total }
 
   function fileButton() {
     return `<label class="mc-button ${progress ? 'disabled' : ''}">${sprite('arrow', 'up')} Upload file`
@@ -63,10 +63,11 @@ export function createUploads({ connection, screen, state, readFolder, onTask })
   async function replaceWorld(file) {
     if (!connection.can('worlds.manage')) return;
 
+    claimUpload('world', file);
     // Ask first: a refusal after gigabytes have started sending looks like a network error.
     const server = await connection.call('/settings');
     if (server?.ok && server.running) {
-      question = null;
+      progress = null;
       state.notice = refusal(failed('SERVER_RUNNING'));
       return screen.draw();
     }
@@ -84,19 +85,23 @@ export function createUploads({ connection, screen, state, readFolder, onTask })
     return kept ? ` Previous world: ${kept}.` : '';
   }
 
-  /** `onDone` always gets one answer: from the host, or the reason nothing was sent. */
-  async function send(upload, onDone, isConfirmed = false) {
-    const { kind, address, file } = upload;
-    const reason = connection.isFriendsSite && await reasonNotToSend(file);
-    if (reason) {
-      question = null;
-      return onDone(failed(reason));
-    }
-
+  // Taken before anything is asked, so a second click or file cannot start another upload meanwhile.
+  function claimUpload(kind, file) {
     progress = { kind, name: file.name, loaded: 0, total: file.size };
     question = null;
     state.notice = null;
     screen.draw();
+  }
+
+  /** `onDone` always gets one answer: from the host, or the reason nothing was sent. */
+  async function send(upload, onDone, isConfirmed = false) {
+    const { kind, address, file } = upload;
+    claimUpload(kind, file);
+    const reason = connection.isFriendsSite && await reasonNotToSend(file);
+    if (reason) {
+      progress = null;
+      return onDone(failed(reason));
+    }
 
     connection.sendFile(address, file, {
       onProgress: loaded => showProgress(kind, loaded),
@@ -117,12 +122,12 @@ export function createUploads({ connection, screen, state, readFolder, onTask })
   }
 
   async function onAnswer(result, upload, onDone, isConfirmed) {
-    progress = null;
     // The site's clock decides. If it says the last check is too old after all, ask and send once more.
     if (connection.isFriendsSite && !isConfirmed && result?.error === 'CONFIRM_REQUIRED') {
-      screen.draw();
+      showProgress(upload.kind, 0);
       if (await connection.confirm()) return send(upload, onDone, true);
     }
+    progress = null;
     onDone(result);
   }
 
@@ -133,6 +138,7 @@ export function createUploads({ connection, screen, state, readFolder, onTask })
   }
 
   function onChange({ id }, file) {
+    if (progress) return;
     if (id === 'world-input') chooseWorld(file);
     if (id === 'upload-input') chooseFile(file);
   }
