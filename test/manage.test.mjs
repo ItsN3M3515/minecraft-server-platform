@@ -99,5 +99,5 @@ test("a friend's refused power action is said, then cleared", async t => {
   t.mock.timers.tick(15000);
   assert.equal(friends.controls.failure(), null);
   assert.equal(changes, before + 1, 'the page redraws when the text ends');
-  assert.match(readFileSync(new URL('../site/public/app.js', import.meta.url), 'utf8'), /if \(friends && controls\.failure\(\)\) return \['warn', controls\.failure\(\)\]/);
+  assert.match(readFileSync(new URL('../site/public/app/launchbar.js', import.meta.url), 'utf8'), /if \(friends && controls\.failure\(\)\) return \['warn', controls\.failure\(\)\]/);
 });

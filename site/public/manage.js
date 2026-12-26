@@ -183,7 +183,6 @@ export function createManage({
     leave,
     playersTab: players.openTab,
     activeWorld: worlds.activeWorld,
-    worldCount: () => worlds.state.data?.worlds.length ?? null,
     people,
     worldsHTML: worlds.view,
     loadWorlds,
