@@ -1,55 +1,170 @@
-// The leaderboard's numbers, from Minecraft's own statistics files.
-import { known } from './players.mjs';
+// The Leaderboard page, from Minecraft's own statistics files.
+import { countOf, known, travel } from './player-records.mjs';
 
-const TRAVEL = ['walk', 'sprint', 'swim', 'fly', 'boat', 'horse', 'aviate', 'minecart', 'walk_on_water', 'walk_under_water', 'crouch', 'climb'].map(k => k + '_one_cm');
-export const travel = n => TRAVEL.reduce((sum, k) => sum + n(k), 0);
-export const statsFolders = level => [`${level}/players/stats`, `${level}/stats`];
+const TICKS_PER_HOUR = 72000;
+const TICKS_PER_DAY = 24000;
+const CM_PER_KM = 100000;
+const CM_PER_METER = 100;
+/** Damage is counted in tenths of half a heart. */
+const DAMAGE_PER_HEART = 20;
+
 const TOOLS = /(_sword|_pickaxe|_axe|_shovel|_hoe|bow|trident|shield|flint_and_steel|bucket|potion|fishing_rod|shears|ender_pearl|snowball|egg|firework|spyglass|elytra|totem|carrot_on_a_stick|brush|mace|_spawn_egg|bottle|book|map|compass|clock|lead|name_tag|saddle|bone_meal|wind_charge)$/;
-const LOGS = /(_log|_stem|_wood|_hyphae)$/, ORES = /(_ore|ancient_debris)$/;
 const FOOD = /(apple|bread|beef|porkchop|chicken|mutton|rabbit|cod|salmon|potato|carrot|beetroot|melon_slice|cookie|pie|stew|soup|berries|kelp|honey_bottle|chorus_fruit|rotten_flesh|spider_eye|tropical_fish|pufferfish)$/;
-const num = v => Number.isSafeInteger(v) && v > 0 ? v : 0;   // a damaged number counts as nothing
-const tenth = v => Math.round(v * 10) / 10;
+const LOGS = /(_log|_stem|_wood|_hyphae)$/;
+const ORES = /(_ore|ancient_debris)$/;
 
-export function playerBoard(stats) {
-  const group = k => { const g = stats['minecraft:' + k]; return g && typeof g === 'object' && !Array.isArray(g) ? g : {}; };
-  const [custom, mined, used, killedBy, killed, crafted] = ['custom', 'mined', 'used', 'killed_by', 'killed', 'crafted'].map(group);
-  const c = k => num(custom['minecraft:' + k]), km = k => tenth(c(k) / 100000);
-  const total = (g, match = () => true) => Object.entries(g).reduce((n, [k, v]) => n + (match(k) ? num(v) : 0), 0);
-  const some = (g, ...names) => names.reduce((n, k) => n + num(g['minecraft:' + k]), 0);
-  return { mined: total(mined), killedBy, killed, board: {
-    deaths: c('deaths'), playHours: tenth((c('play_time') || c('play_one_minute')) / 72000), mobKills: c('mob_kills'), travelKm: tenth(travel(c) / 100000), jumps: c('jump'),
-    fallMeters: Math.round(c('fall_one_cm') / 100), creeperDeaths: some(killedBy, 'creeper'), cakeSlices: c('eat_cake_slice'),
-    trades: c('traded_with_villager'), sleeps: c('sleep_in_bed'), itemsDropped: total(group('dropped')),
-    diamonds: some(mined, 'diamond_ore', 'deepslate_diamond_ore'), blocksPlaced: total(used, k => !TOOLS.test(k) && !FOOD.test(k)),
-    stoneDug: some(mined, 'stone', 'deepslate', 'cobblestone', 'netherrack', 'andesite', 'diorite', 'granite', 'tuff'), toolsBroken: total(group('broken')),
-    fishCaught: c('fish_caught'), animalsBred: c('animals_bred'), heartsLost: Math.round(c('damage_taken') / 20), raidsWon: c('raid_win'), debris: some(mined, 'ancient_debris'),
-    elytraKm: km('aviate_one_cm'), sprintKm: km('sprint_one_cm'), swimKm: km('swim_one_cm'), boatKm: km('boat_one_cm'), horseKm: km('horse_one_cm'), pigKm: km('pig_one_cm'),
-    climbMeters: Math.round(c('climb_one_cm') / 100), sneakMeters: Math.round(c('crouch_one_cm') / 100),
-    heartsDealt: Math.round(c('damage_dealt') / 20), heartsBlocked: Math.round(c('damage_blocked_by_shield') / 20), playerKills: c('player_kills'),
-    undeadKills: some(killed, 'zombie', 'husk', 'drowned', 'zombie_villager', 'skeleton', 'stray', 'bogged', 'wither_skeleton', 'phantom', 'zombified_piglin', 'zoglin'),
-    spiderKills: some(killed, 'spider', 'cave_spider'), blazeKills: some(killed, 'blaze'), endermanKills: some(killed, 'enderman'), dragonKills: some(killed, 'ender_dragon'),
-    itemsCrafted: total(crafted), cropsHarvested: some(mined, 'wheat', 'carrots', 'potatoes', 'beetroots', 'nether_wart', 'melon', 'pumpkin', 'sweet_berry_bush', 'cocoa', 'sugar_cane', 'cactus'),
-    logsChopped: total(mined, k => LOGS.test(k)), foodEaten: total(used, k => FOOD.test(k)) + c('eat_cake_slice'), enchants: c('enchant_item'),
-    chestsOpened: c('open_chest') + c('open_barrel') + c('open_shulker_box'), oresMined: total(mined, k => ORES.test(k)),
-    ironMined: some(mined, 'iron_ore', 'deepslate_iron_ore'), netherrackDug: some(mined, 'netherrack'), blockKinds: Object.values(mined).filter(num).length,
-    bellsRung: c('bell_ring'), gamesLeft: c('leave_game'), hoursAwake: tenth(c('time_since_rest') / 72000), hoursAlive: tenth(c('time_since_death') / 72000),
-  } };
+const DIAMONDS = ['diamond_ore', 'deepslate_diamond_ore'];
+const IRON = ['iron_ore', 'deepslate_iron_ore'];
+const STONE = ['stone', 'deepslate', 'cobblestone', 'netherrack', 'andesite', 'diorite', 'granite', 'tuff'];
+const CROPS = [
+  'wheat', 'carrots', 'potatoes', 'beetroots', 'nether_wart', 'melon', 'pumpkin',
+  'sweet_berry_bush', 'cocoa', 'sugar_cane', 'cactus',
+];
+const UNDEAD = [
+  'zombie', 'husk', 'drowned', 'zombie_villager', 'skeleton', 'stray', 'bogged',
+  'wither_skeleton', 'phantom', 'zombified_piglin', 'zoglin',
+];
+
+export function boardPage(server, statistics) {
+  return async () => {
+    const level = await server.level();
+    const names = new Map((await known(server)).map(player => [player.uuid, player.name]));
+    const read = [...await statistics(level)]
+      .filter(([, stats]) => stats)
+      .map(([uuid, stats]) => ({ name: names.get(uuid) ?? uuid.slice(0, 8), ...playerBoard(stats) }));
+
+    const players = read.map(({ name, board }) => ({ name, ...board }));
+    const time = (await server.nbt(`${level}/level.dat`))?.Data?.Time;
+    return { world: level, players, facts: worldFacts(read, players, time) };
+  };
 }
 
-export function boardPage(x, stats) {
-  return async () => {
-    const level = await x.level(), names = new Map((await known(x)).map(p => [p.uuid, p.name])), players = [], causes = {}, hunted = {};
-    let blocksMined = 0;
-    const add = (into, from) => { for (const [k, v] of Object.entries(from)) { const name = k.split(':').at(-1); into[name] = (into[name] ?? 0) + num(v); } };
-    for (const [uuid, s] of await stats(level)) {
-      if (!s) continue;
-      const one = playerBoard(s);
-      add(causes, one.killedBy); add(hunted, one.killed); blocksMined += one.mined;
-      players.push({ name: names.get(uuid) ?? uuid.slice(0, 8), ...one.board });
-    }
-    const top = g => { const [mob, count] = Object.entries(g).sort((a, b) => b[1] - a[1])[0] ?? []; return count ? { mob: mob.replaceAll('_', ' '), count } : null; };
-    const all = k => tenth(players.reduce((n, p) => n + p[k], 0)), time = (await x.nbt(`${level}/level.dat`))?.Data?.Time;
-    return { world: level, players, facts: { worldDays: Number.isSafeInteger(time) ? Math.floor(time / 24000) : null, players: players.length, deaths: all('deaths'), blocksMined, playHours: all('playHours'), travelKm: all('travelKm'),
-      topKiller: top(causes), mobKills: all('mobKills'), diamonds: all('diamonds'), itemsCrafted: all('itemsCrafted'), heartsLost: all('heartsLost'), mostHunted: top(hunted) } };
+function worldFacts(read, players, time) {
+  const all = key => tenth(players.reduce((total, player) => total + player[key], 0));
+  return {
+    worldDays: Number.isSafeInteger(time) ? Math.floor(time / TICKS_PER_DAY) : null,
+    players: players.length,
+    deaths: all('deaths'),
+    blocksMined: read.reduce((total, one) => total + one.mined, 0),
+    playHours: all('playHours'),
+    travelKm: all('travelKm'),
+    topKiller: topMob(read.map(one => one.killedBy)),
+    mobKills: all('mobKills'),
+    diamonds: all('diamonds'),
+    itemsCrafted: all('itemsCrafted'),
+    heartsLost: all('heartsLost'),
+    mostHunted: topMob(read.map(one => one.killed)),
   };
+}
+
+function topMob(groups) {
+  const totals = {};
+  for (const [key, value] of groups.flatMap(Object.entries)) {
+    const mob = key.split(':').at(-1);
+    totals[mob] = (totals[mob] ?? 0) + countOf(value);
+  }
+  const [mob, count] = Object.entries(totals).sort((a, b) => b[1] - a[1])[0] ?? [];
+  return count ? { mob: mob.replaceAll('_', ' '), count } : null;
+}
+
+/** One player's numbers, and the groups the world's facts are made from. */
+export function playerBoard(stats) {
+  const [mined, killedBy, killed] = ['mined', 'killed_by', 'killed'].map(name => groupOf(stats, name));
+  const board = {
+    ...timesAndTravel(groupOf(stats, 'custom')),
+    ...fights(groupOf(stats, 'custom'), killedBy, killed),
+    ...blocksAndItems(stats, mined),
+  };
+  return { mined: total(mined), killedBy, killed, board };
+}
+
+function groupOf(stats, name) {
+  const group = stats['minecraft:' + name];
+  const isGroup = group && typeof group === 'object' && !Array.isArray(group);
+  return isGroup ? group : {};
+}
+
+function timesAndTravel(custom) {
+  const count = key => countOf(custom['minecraft:' + key]);
+  const hours = key => tenth(count(key) / TICKS_PER_HOUR);
+  const km = way => tenth(count(`${way}_one_cm`) / CM_PER_KM);
+  const meters = way => Math.round(count(`${way}_one_cm`) / CM_PER_METER);
+  return {
+    playHours: hours(count('play_time') ? 'play_time' : 'play_one_minute'),
+    hoursAwake: hours('time_since_rest'),
+    hoursAlive: hours('time_since_death'),
+    gamesLeft: count('leave_game'),
+    travelKm: tenth(travel(count) / CM_PER_KM),
+    elytraKm: km('aviate'),
+    sprintKm: km('sprint'),
+    swimKm: km('swim'),
+    boatKm: km('boat'),
+    horseKm: km('horse'),
+    pigKm: km('pig'),
+    fallMeters: meters('fall'),
+    climbMeters: meters('climb'),
+    sneakMeters: meters('crouch'),
+    jumps: count('jump'),
+    sleeps: count('sleep_in_bed'),
+    trades: count('traded_with_villager'),
+    fishCaught: count('fish_caught'),
+    animalsBred: count('animals_bred'),
+    raidsWon: count('raid_win'),
+    enchants: count('enchant_item'),
+    bellsRung: count('bell_ring'),
+    cakeSlices: count('eat_cake_slice'),
+    chestsOpened: count('open_chest') + count('open_barrel') + count('open_shulker_box'),
+  };
+}
+
+function fights(custom, killedBy, killed) {
+  const count = key => countOf(custom['minecraft:' + key]);
+  const hearts = key => Math.round(count(key) / DAMAGE_PER_HEART);
+  return {
+    deaths: count('deaths'),
+    mobKills: count('mob_kills'),
+    playerKills: count('player_kills'),
+    heartsLost: hearts('damage_taken'),
+    heartsDealt: hearts('damage_dealt'),
+    heartsBlocked: hearts('damage_blocked_by_shield'),
+    creeperDeaths: sumOf(killedBy, ['creeper']),
+    undeadKills: sumOf(killed, UNDEAD),
+    spiderKills: sumOf(killed, ['spider', 'cave_spider']),
+    blazeKills: sumOf(killed, ['blaze']),
+    endermanKills: sumOf(killed, ['enderman']),
+    dragonKills: sumOf(killed, ['ender_dragon']),
+  };
+}
+
+function blocksAndItems(stats, mined) {
+  const used = groupOf(stats, 'used');
+  const cakeSlices = countOf(groupOf(stats, 'custom')['minecraft:eat_cake_slice']);
+  return {
+    diamonds: sumOf(mined, DIAMONDS),
+    ironMined: sumOf(mined, IRON),
+    debris: sumOf(mined, ['ancient_debris']),
+    netherrackDug: sumOf(mined, ['netherrack']),
+    stoneDug: sumOf(mined, STONE),
+    cropsHarvested: sumOf(mined, CROPS),
+    logsChopped: total(mined, key => LOGS.test(key)),
+    oresMined: total(mined, key => ORES.test(key)),
+    blockKinds: Object.values(mined).filter(countOf).length,
+    blocksPlaced: total(used, key => !TOOLS.test(key) && !FOOD.test(key)),
+    foodEaten: total(used, key => FOOD.test(key)) + cakeSlices,
+    itemsCrafted: total(groupOf(stats, 'crafted')),
+    itemsDropped: total(groupOf(stats, 'dropped')),
+    toolsBroken: total(groupOf(stats, 'broken')),
+  };
+}
+
+function total(group, isWanted = () => true) {
+  return Object.entries(group).reduce((sum, [key, value]) => sum + (isWanted(key) ? countOf(value) : 0), 0);
+}
+
+function sumOf(group, names) {
+  return names.reduce((sum, name) => sum + countOf(group['minecraft:' + name]), 0);
+}
+
+function tenth(value) {
+  return Math.round(value * 10) / 10;
 }

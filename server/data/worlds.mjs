@@ -1,96 +1,143 @@
-import { isUtf8 } from 'node:buffer';
+// The Worlds page: lists the worlds, writes down new ones and switches between them.
 import { Refused } from '../hosts/errors.mjs';
-import { Byte } from './nbt.mjs';
-import { KEEP, levelOf, readProperties, setProperties, version } from './common.mjs';
+import { KEEP } from './names.mjs';
+import { levelOf, readProperties, setProperties } from './properties.mjs';
+import { parsed } from './server-tools.mjs';
+import { isValidSetting, settingsText, settingsToChange } from './settings.mjs';
 
-const BOOL = ['true', 'false'], MODES = ['survival', 'creative', 'adventure', 'spectator'], LEVELS = ['peaceful', 'easy', 'normal', 'hard'];
-const RANGES = { 'max-players': [1, 200], 'spawn-protection': [0, 64], 'view-distance': [3, 32], 'simulation-distance': [3, 32], 'player-idle-timeout': [0, 1440], 'max-world-size': [1, 29999984] };
-const PROFILE = ['level-seed', 'gamemode', 'difficulty', 'hardcore'], WORLD = /^[a-z0-9][a-z0-9_-]{1,31}$/;
-const SKIP = [KEEP, 'bluemap', 'config', 'crash-reports', 'libraries', 'logs', 'mods', 'plugins', 'versions'];
-const ok = (key, value) => key === 'motd' ? value.length <= 150 : key === 'gamemode' ? MODES.includes(value) : key === 'difficulty' ? LEVELS.includes(value)
-  : RANGES[key] ? /^\d{1,8}$/.test(value) && +value >= RANGES[key][0] && +value <= RANGES[key][1] : BOOL.includes(value);
+/** The website's own notes: each world's title and settings. */
+const NOTES = 'worlds.json';
+const WORLD = /^[a-z0-9][a-z0-9_-]{1,31}$/;
+const NOT_WORLDS = [KEEP, 'bluemap', 'config', 'crash-reports', 'libraries', 'logs', 'mods', 'plugins', 'versions'];
+/** The settings that belong to a world and change with it. */
+const PROFILE = ['level-seed', 'gamemode', 'difficulty', 'hardcore'];
 
-export function readRules(nbt) {
-  if (!nbt?.data || typeof nbt.data !== 'object') return null;
-  return Object.entries(nbt.data).flatMap(([key, v]) => {
-    const name = /^minecraft:([a-z0-9_]{1,64})$/.exec(key)?.[1];
-    if (!name) return [];
-    if (v instanceof Byte && (v.value === 0 || v.value === 1)) return [{ name, type: 'bool', value: v.value === 1 }];
-    return Number.isInteger(v) && Math.abs(v) <= 2 ** 31 ? [{ name, type: 'int', value: v }] : [];
-  }).sort((a, b) => a.name < b.name ? -1 : 1);
+export function worldPages(server) {
+  return {
+    worlds: async () => ({ worlds: (await readWorlds(server)).worlds, running: await server.running() }),
+    'world-create': request => createWorld(server, request),
+    'world-switch': request => switchWorld(server, request),
+  };
 }
 
-export function worldPages(x) {
-  const settingsText = async () => { const t = await x.text('server.properties'); if (t === null) throw new Refused('SETTINGS_UNAVAILABLE'); return t; };
-  /** The text to change. In another encoding the other lines would be damaged. */
-  const settingsToChange = async () => { const data = await x.files.read('server.properties'); if (data === null) throw new Refused('SETTINGS_UNAVAILABLE'); if (!isUtf8(data)) throw new Refused('EDIT_DENIED'); return data.toString('utf8'); };
-  async function saved(strict) {
-    const text = await x.text('worlds.json');
-    if (text === null) return {};
-    try { const v = JSON.parse(text); if (v && typeof v === 'object' && !Array.isArray(v)) return Object.fromEntries(Object.entries(v).filter(([k, w]) => WORLD.test(k) && w && typeof w === 'object')); } catch { /* below */ }
-    if (strict) throw new Refused('FILE_DAMAGED');
-    return {};
-  }
-  async function all(strict = false) {
-    const props = readProperties(await settingsText()), active = levelOf(props), notes = await saved(strict), root = await x.files.entries('') ?? [], made = new Set();
-    for (const e of root) if (e.folder && (e.name === active || WORLD.test(e.name) && !SKIP.includes(e.name)) && await x.exists(`${e.name}/level.dat`)) made.add(e.name);
-    const worlds = [...new Set([...Object.keys(notes), ...made, active])].sort().map(name => {
-      const note = notes[name] ?? {};
-      return { name, title: String(note.title || name.replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())).slice(0, 32), created: note.created ?? null, generated: made.has(name), active: name === active,
-        // The running world's values live in server.properties.
-        ...Object.fromEntries(PROFILE.map(k => [k, String((name === active ? props[k] : note[k]) ?? '').slice(0, 40)])) };
-    });
-    return { worlds, notes, root };
-  }
-  const profile = w => ({ title: w.title, ...Object.fromEntries(PROFILE.map(k => [k, w[k]])) });
-  const store = notes => x.files.put('worlds.json', Buffer.from(JSON.stringify(notes, null, 2) + '\n'));
-  const rules = async level => { const found = readRules(await x.nbt(`${level}/data/minecraft/game_rules.dat`)); if (!found) throw new Refused('GAMERULES_UNAVAILABLE'); return found; };
+export async function worldTitle(server) {
+  const { worlds } = await readWorlds(server);
+  return worlds.find(world => world.active)?.title ?? null;
+}
 
-  return {
-    async settings() { const text = await settingsText(); return { properties: readProperties(text), mtime: version(text), running: await x.running() }; },
-    async 'settings-save'({ values, mtime }) {
-      if (!Object.entries(values).every(([k, v]) => ok(k, v))) throw new Refused('INVALID_SETTING');
-      const text = await settingsToChange();
-      if (version(text) !== mtime) throw new Refused('FILE_CHANGED');
-      const backup = await x.keepCopy('server.properties', Buffer.from(text)), next = setProperties(text, values);
-      await x.files.put('server.properties', Buffer.from(next));
-      return { saved: true, mtime: version(next), backup };
-    },
-    async worlds() { return { worlds: (await all()).worlds, running: await x.running() }; },
-    async title() { const { worlds } = await all(); return worlds.find(w => w.active)?.title ?? null; },
-    async 'world-create'({ name, title, seed, gamemode, difficulty, hardcore }) {
-      const { worlds, notes, root } = await all(true);
-      if (worlds.some(w => w.name === name) || root.some(e => e.name === name)) throw new Refused('NAME_TAKEN');
-      // The first time, the worlds that are already there are written down too, so switching back restores them.
-      for (const w of worlds) if (WORLD.test(w.name)) notes[w.name] ??= profile(w);
-      notes[name] = { title, created: new Date().toISOString().slice(0, 19) + 'Z', 'level-seed': seed.trim(), gamemode, difficulty, hardcore };
-      await store(notes);
-      return { created: name };
-    },
-    async 'world-switch'({ name }) {
-      const { worlds, notes } = await all(true), target = worlds.find(w => w.name === name), now = worlds.find(w => w.active);
-      if (!target) throw new Refused('NOT_FOUND');
-      if (target === now) return { active: name };
-      await x.mustBeOff();
-      const values = { 'level-name': name };
-      for (const k of PROFILE) if (target[k] !== '' || k === 'level-seed') { if (k !== 'level-seed' && !ok(k, target[k]) || /[\x00-\x1f\x7f]/.test(target[k])) throw new Refused('INVALID_WORLD'); values[k] = target[k]; }
-      if (WORLD.test(now.name)) notes[now.name] = { ...notes[now.name], ...profile(now) };
-      const text = await settingsToChange();
-      await x.keepCopy('server.properties', Buffer.from(text));
-      await store(notes);
-      await x.files.put('server.properties', Buffer.from(setProperties(text, values)));
-      return { active: name };
-    },
-    async gamerules() {
-      const level = await x.level(), entry = await x.exists(`${level}/data/minecraft/game_rules.dat`);
-      return { rules: await rules(level), saved: entry?.modified ? Math.floor(entry.modified / 1000) : null, running: await x.running() };
-    },
-    async gamerule({ name, value }) {
-      const rule = (await rules(await x.level())).find(r => r.name === name);
-      if (!rule || typeof value !== (rule.type === 'bool' ? 'boolean' : 'number')) throw new Refused('INVALID_GAMERULE');
-      if (await x.state() !== 'online') throw new Refused('SERVER_STOPPED');
-      if (!await x.confirmed(`gamerule minecraft:${name} ${value}`, new RegExp(`^Game rule (?:minecraft:)?${name} is (?:now|already) set to:? ${value}$`))) throw new Refused('NOT_CONFIRMED');
-      return { name, value, confirmed: true };
-    },
-  };
+async function readWorlds(server, strict = false) {
+  const properties = readProperties(await settingsText(server));
+  const active = levelOf(properties);
+  const notes = await readNotes(server, strict);
+  const root = await server.files.entries('') ?? [];
+  const generated = await generatedWorlds(server, root, active);
+
+  const names = new Set([...Object.keys(notes), ...generated, active]);
+  const worlds = [...names].sort().map(name => {
+    const note = notes[name] ?? {};
+    const isActive = name === active;
+    return {
+      name,
+      title: String(note.title || titleFrom(name)).slice(0, 32),
+      created: note.created ?? null,
+      generated: generated.has(name),
+      active: isActive,
+      // The running world's values live in server.properties.
+      ...profileFrom(isActive ? properties : note),
+    };
+  });
+  return { worlds, notes, root };
+}
+
+/** strict: refuse damaged notes, because new ones would replace what is in them. */
+async function readNotes(server, strict) {
+  const text = await server.text(NOTES);
+  if (text === null) return {};
+
+  const notes = parsed(text);
+  if (isObject(notes)) return Object.fromEntries(Object.entries(notes).filter(isNote));
+  if (strict) throw new Refused('FILE_DAMAGED');
+  return {};
+}
+
+function isObject(value) {
+  return value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isNote([name, note]) {
+  return WORLD.test(name) && note && typeof note === 'object';
+}
+
+/** The folders that Minecraft has already made a world in. */
+async function generatedWorlds(server, root, active) {
+  const found = new Set();
+  for (const { name, folder } of root) {
+    const mayBeWorld = name === active || WORLD.test(name) && !NOT_WORLDS.includes(name);
+    if (folder && mayBeWorld && await server.exists(`${name}/level.dat`)) found.add(name);
+  }
+  return found;
+}
+
+function titleFrom(name) {
+  return name.replace(/[_-]/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
+}
+
+function profileFrom(values) {
+  return Object.fromEntries(PROFILE.map(key => [key, String(values[key] ?? '').slice(0, 40)]));
+}
+
+async function createWorld(server, { name, title, seed, gamemode, difficulty, hardcore }) {
+  const { worlds, notes, root } = await readWorlds(server, true);
+  const isTaken = [...worlds, ...root].some(each => each.name === name);
+  if (isTaken) throw new Refused('NAME_TAKEN');
+
+  // The first time, the worlds that are already there are written down too, so switching back restores them.
+  for (const world of worlds) {
+    if (WORLD.test(world.name)) notes[world.name] ??= noteOf(world);
+  }
+  const created = new Date().toISOString().slice(0, 19) + 'Z';
+  notes[name] = { title, created, 'level-seed': seed.trim(), gamemode, difficulty, hardcore };
+  await writeNotes(server, notes);
+  return { created: name };
+}
+
+function noteOf(world) {
+  return { title: world.title, ...profileFrom(world) };
+}
+
+async function writeNotes(server, notes) {
+  await server.files.put(NOTES, Buffer.from(JSON.stringify(notes, null, 2) + '\n'));
+}
+
+async function switchWorld(server, { name }) {
+  const { worlds, notes } = await readWorlds(server, true);
+  const next = worlds.find(world => world.name === name);
+  const now = worlds.find(world => world.active);
+  if (!next) throw new Refused('NOT_FOUND');
+  if (next === now) return { active: name };
+
+  await server.mustBeOff();
+  const values = settingsFor(next);
+  if (WORLD.test(now.name)) notes[now.name] = { ...notes[now.name], ...noteOf(now) };
+
+  const text = await settingsToChange(server);
+  await server.keepCopy('server.properties', Buffer.from(text));
+  await writeNotes(server, notes);
+  await server.files.put('server.properties', Buffer.from(setProperties(text, values)));
+  return { active: name };
+}
+
+/** An empty value leaves the setting as it is; an empty seed is a real choice. */
+function settingsFor(world) {
+  const values = { 'level-name': world.name };
+  for (const key of PROFILE) {
+    const value = world[key];
+    const isSeed = key === 'level-seed';
+    if (value === '' && !isSeed) continue;
+
+    const hasControlCharacters = /[\x00-\x1f\x7f]/.test(value);
+    if (hasControlCharacters || !isSeed && !isValidSetting(key, value)) throw new Refused('INVALID_WORLD');
+    values[key] = value;
+  }
+  return values;
 }

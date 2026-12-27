@@ -1,4 +1,4 @@
-// The leaderboards. Keys match player_board() in server/data/boards.mjs.
+// The leaderboards. Keys match playerBoard() in server/data/boards.mjs.
 
 /** [group, key, title, unit] */
 export const BOARDS = [

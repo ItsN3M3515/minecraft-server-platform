@@ -7,7 +7,7 @@ import { after, before, describe, test } from 'node:test';
 import { setTimeout as wait } from 'node:timers/promises';
 import { connect } from '../server/config.mjs';
 import { createData } from '../server/data/index.mjs';
-import { readProperties, setProperties } from '../server/data/common.mjs';
+import { readProperties, setProperties } from '../server/data/properties.mjs';
 import { createLock } from '../server/lock.mjs';
 import { playerBoard } from '../server/data/boards.mjs';
 import { safeName } from '../server/data/archive-rules.mjs';
