@@ -5,10 +5,14 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { load, save } from '../server/config.mjs';
-import { serverFrom, tryServer, words } from '../server/choices.mjs';
-import { findServers, inspect, memoryChoices, serversOf, usualMemory } from '../server/find.mjs';
-import { go, startWizard } from '../server/wizard.mjs';
+import { serverFrom, words } from '../server/choices.mjs';
+import { load } from '../server/config.mjs';
+import { findServers, inspect, memoryChoices, usualMemory } from '../server/find.mjs';
+import { go } from '../server/go.mjs';
+import { serversOf } from '../server/hosted-servers.mjs';
+import { save } from '../server/private-files.mjs';
+import { tryServer } from '../server/try-server.mjs';
+import { startWizard } from '../server/wizard.mjs';
 import { Game, close, exarotonApi, listen, makeServer, pingServer, pterodactylApi, rconServer } from './fake.mjs';
 
 const apps = [], trash = [], temp = name => { const d = mkdtempSync(path.join(tmpdir(), name)); trash.push(d); return d; };

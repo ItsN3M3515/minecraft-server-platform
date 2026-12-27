@@ -1,73 +1,126 @@
-// Finds what a person would otherwise have to look up: servers on this computer and at a host.
+// Finds Minecraft servers on this computer and works out what starts them.
 import { execFile } from 'node:child_process';
 import { readFile, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { apiAddress, call, json } from './hosts/http.mjs';
 
-const list = folder => readdir(folder, { withFileTypes: true }).catch(() => []);
-const text = file => readFile(file, 'utf8').catch(() => '');
+const GB = 2 ** 30;
+const MEMORY_STEPS = [1, 2, 3, 4, 6, 8, 12, 16];
+const USUAL_PORT = '25565';
+const FORGE_LOADERS = ['net/neoforged/neoforge', 'net/minecraftforge/forge'];
 // The loader comes first: beside it there is often the plain server it needs.
-const JARS = [/^fabric-server.*\.jar$/i, /^quilt-server.*\.jar$/i, /^(paper|purpur|folia|pufferfish|spigot|craftbukkit).*\.jar$/i, /^server\.jar$/i, /^minecraft_server.*\.jar$/i, /^(neo)?forge(?!.*installer).*\.jar$/i];
+const JARS = [
+  /^fabric-server.*\.jar$/i,
+  /^quilt-server.*\.jar$/i,
+  /^(paper|purpur|folia|pufferfish|spigot|craftbukkit).*\.jar$/i,
+  /^server\.jar$/i,
+  /^minecraft_server.*\.jar$/i,
+  /^(neo)?forge(?!.*installer).*\.jar$/i,
+];
+const NEVER_A_SERVER = /^(\.|\$|node_modules$|Library$|AppData$|Applications$|libraries$|Windows$|Program)/i;
 
-/** Half of the memory, at most 4 GB, is a start that fits most servers. */
-export const memoryChoices = (total = os.totalmem()) => { const most = Math.max(1, Math.floor(total / 2 ** 30 * 0.75)); return [1, 2, 3, 4, 6, 8, 12, 16].filter(n => n <= most); };
-export const usualMemory = (total = os.totalmem()) => Math.min(4, memoryChoices(total).findLast(n => n <= total / 2 ** 31) ?? 1);
+/** Folders with a server.properties, near the home folder. It gives up after a few seconds, so it never hangs on a big disk. */
+export async function findServers(roots = [os.homedir()], { depth = 4, seconds = 4, most = 20 } = {}) {
+  const end = Date.now() + seconds * 1000;
+  const found = [];
+  let level = roots;
+
+  for (let below = 0; below <= depth; below++) {
+    const nextLevel = [];
+    for (const folder of level) {
+      if (Date.now() > end || found.length >= most) return found;
+      const { isServer, subfolders } = await lookInto(folder);
+      const server = isServer ? await inspect(folder) : null;
+      if (server) found.push(server);
+      nextLevel.push(...subfolders);
+    }
+    level = nextLevel;
+  }
+  return found;
+}
+
+/** Folders inside a server are not looked at. */
+async function lookInto(folder) {
+  const entries = await entriesOf(folder);
+  const isServer = entries.some(entry => entry.isFile() && entry.name === 'server.properties');
+  if (isServer) return { isServer, subfolders: [] };
+
+  const subfolders = entries.filter(entry => entry.isDirectory() && !NEVER_A_SERVER.test(entry.name));
+  return { isServer, subfolders: subfolders.map(entry => path.join(folder, entry.name)) };
+}
 
 /** What starts the server in this folder, or null when there is no server in it. */
 export async function inspect(folder, { memory = usualMemory(), windows = process.platform === 'win32' } = {}) {
-  const names = (await list(folder)).filter(e => e.isFile()).map(e => e.name);
-  let program = null;
-  for (const loader of ['net/neoforged/neoforge', 'net/minecraftforge/forge']) {
-    const versions = (await list(path.join(folder, 'libraries', loader))).filter(e => e.isDirectory()).map(e => e.name).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-    for (const v of versions.reverse()) {
-      const file = `libraries/${loader}/${v}/${windows ? 'win' : 'unix'}_args.txt`;
-      if (!program && await text(path.join(folder, file))) program = [...(names.includes('user_jvm_args.txt') ? ['@user_jvm_args.txt'] : []), '@' + file];
-    }
-  }
-  const jar = program ? null : JARS.map(j => names.find(n => j.test(n))).find(Boolean);
-  if (jar) program = ['-jar', jar];
+  const names = (await entriesOf(folder)).filter(entry => entry.isFile()).map(entry => entry.name);
+  const program = await findForge(folder, names, windows) ?? findJar(names);
   if (!program && !names.includes('server.properties')) return null;
-  const port = /^server-port\s*=\s*(\d{1,5})\s*$/m.exec(await text(path.join(folder, 'server.properties')))?.[1] ?? '25565';
-  return { folder, name: path.basename(folder), program: jar ?? (program ? 'Forge' : null), run: program && ['java', `-Xmx${memory}G`, ...program, 'nogui'],
-    address: `127.0.0.1:${port}`, eula: /^\s*eula\s*=\s*true\s*$/mi.test(await text(path.join(folder, 'eula.txt'))) };
+
+  const properties = await textOf(path.join(folder, 'server.properties'));
+  const port = /^server-port\s*=\s*(\d{1,5})\s*$/m.exec(properties)?.[1] ?? USUAL_PORT;
+  const eula = await textOf(path.join(folder, 'eula.txt'));
+  return {
+    folder,
+    name: path.basename(folder),
+    program: program?.name ?? null,
+    run: program && ['java', `-Xmx${memory}G`, ...program.words, 'nogui'],
+    address: `127.0.0.1:${port}`,
+    eula: /^\s*eula\s*=\s*true\s*$/mi.test(eula),
+  };
 }
 
-const SKIP = /^(\.|\$|node_modules$|Library$|AppData$|Applications$|libraries$|Windows$|Program)/i;
-/** Folders with a server.properties, near the home folder. It gives up after a few seconds, so it never hangs on a big disk. */
-export async function findServers(roots = [os.homedir()], { depth = 4, seconds = 4, most = 20 } = {}) {
-  const end = Date.now() + seconds * 1000, found = [];
-  let level = roots;
-  for (let d = 0; d <= depth && level.length; d++) {
-    const next = [];
-    for (const folder of level) {
-      if (Date.now() > end || found.length >= most) return found;
-      const entries = await list(folder);
-      if (entries.some(e => e.isFile() && e.name === 'server.properties')) { const seen = await inspect(folder); if (seen) found.push(seen); continue; }
-      for (const e of entries) if (e.isDirectory() && !SKIP.test(e.name)) next.push(path.join(folder, e.name));
+/** Forge and NeoForge start from a file with arguments, one for each installed version. The newest counts. */
+async function findForge(folder, names, windows) {
+  const argumentsFile = `${windows ? 'win' : 'unix'}_args.txt`;
+  for (const loader of FORGE_LOADERS) {
+    for (const version of await newestFirst(path.join(folder, 'libraries', loader))) {
+      const file = `libraries/${loader}/${version}/${argumentsFile}`;
+      const isInstalled = await textOf(path.join(folder, file)) !== '';
+      if (!isInstalled) continue;
+
+      const ownArguments = names.includes('user_jvm_args.txt') ? ['@user_jvm_args.txt'] : [];
+      return { name: 'Forge', words: [...ownArguments, '@' + file] };
     }
-    level = next;
   }
-  return found;
+  return null;
 }
 
-export const hasJava = (command = 'java') => new Promise(ok => execFile(command, ['-version'], { timeout: 15000, windowsHide: true }, error => ok(!error)));
+async function newestFirst(folder) {
+  const versions = (await entriesOf(folder)).filter(entry => entry.isDirectory()).map(entry => entry.name);
+  return versions.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).reverse();
+}
 
-/** The servers a key can reach: [{ id, name, address }]. */
-export async function serversOf({ host, key, panel, api = 'https://api.exaroton.com/v1' }) {
-  const line = v => typeof v === 'string' ? v.slice(0, 100) : '';
-  if (host === 'exaroton') {
-    const answer = json(await call(`${apiAddress(api)}/servers/`, { key }));
-    return (Array.isArray(answer?.data) ? answer.data : []).map(s => ({ id: line(s?.id), name: line(s?.name), address: line(s?.address) }));
+function findJar(names) {
+  for (const pattern of JARS) {
+    const jar = names.find(name => pattern.test(name));
+    if (jar) return { name: jar, words: ['-jar', jar] };
   }
-  const found = [];
-  for (let page = 1, pages = 1; page <= pages && page <= 10; page++) {
-    const answer = json(await call(`${apiAddress(panel)}/api/client?page=${page}`, { key, headers: { Accept: 'Application/vnd.pterodactyl.v1+json' } }));
-    pages = Number(answer?.meta?.pagination?.total_pages) || 1;
-    for (const { attributes: a } of Array.isArray(answer?.data) ? answer.data : []) {
-      const places = (a?.relationships?.allocations?.data ?? []).map(p => p.attributes), at = places.find(p => p?.is_default) ?? places[0];
-      found.push({ id: line(a?.identifier), name: line(a?.name), address: at ? `${line(at.ip_alias) || line(at.ip)}:${Number(at.port)}` : '' });
-    }
-  }
-  return found;
+  return null;
+}
+
+/** The amounts to choose from, in GB: at most three quarters of what the computer has. */
+export function memoryChoices(total = os.totalmem()) {
+  const most = Math.max(1, Math.floor(total / GB * 0.75));
+  return MEMORY_STEPS.filter(amount => amount <= most);
+}
+
+/** Half of the memory, at most 4 GB, is a start that fits most servers. */
+export function usualMemory(total = os.totalmem()) {
+  const half = total / GB / 2;
+  const fitting = memoryChoices(total).findLast(amount => amount <= half) ?? 1;
+  return Math.min(4, fitting);
+}
+
+export function hasJava(command = 'java') {
+  return new Promise(resolve => {
+    execFile(command, ['-version'], { timeout: 15000, windowsHide: true }, error => resolve(!error));
+  });
+}
+
+/** A folder or file that cannot be read counts as empty. */
+function entriesOf(folder) {
+  return readdir(folder, { withFileTypes: true }).catch(() => []);
+}
+
+function textOf(file) {
+  return readFile(file, 'utf8').catch(() => '');
 }

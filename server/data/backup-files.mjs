@@ -6,7 +6,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip, createGzip } from 'node:zlib';
-import { save } from '../config.mjs';
+import { save } from '../private-files.mjs';
 import { Refused } from '../hosts/errors.mjs';
 import { requireSpace } from './archive-rules.mjs';
 import { KEEP } from './names.mjs';
