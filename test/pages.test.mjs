@@ -10,7 +10,8 @@ import { createData } from '../server/data/index.mjs';
 import { readProperties, setProperties } from '../server/data/common.mjs';
 import { createLock } from '../server/lock.mjs';
 import { playerBoard } from '../server/data/boards.mjs';
-import { safeName, tar } from '../server/data/archive.mjs';
+import { safeName } from '../server/data/archive-rules.mjs';
+import { tar } from '../server/data/tar-write.mjs';
 import { folderFiles } from '../server/hosts/folder.mjs';
 import { ANNA, Game, close, exarotonApi, listen, makeServer, makeWorld, pingServer, pterodactylApi, rconServer } from './fake.mjs';
 

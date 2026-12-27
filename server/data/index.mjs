@@ -7,7 +7,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Refused } from '../hosts/errors.mjs';
-import { requireSpace } from './archive.mjs';
+import { requireSpace } from './archive-rules.mjs';
 import { backupPages } from './backups.mjs';
 import { boardPage } from './boards.mjs';
 import { redact, tools } from './common.mjs';

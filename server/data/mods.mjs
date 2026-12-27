@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Refused } from '../hosts/errors.mjs';
 import { bytes, request } from '../hosts/http.mjs';
 import { JAR } from './common.mjs';
-import { fromBuffer, zipText } from './archive.mjs';
+import { fromBuffer, zipText } from './zip.mjs';
 
 const API = 'https://api.modrinth.com/v2', AGENT = { 'User-Agent': 'minecraft-server-platform' };
 const JAR_LIMIT = 256 << 20;

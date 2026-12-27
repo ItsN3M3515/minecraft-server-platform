@@ -8,7 +8,10 @@ import { createGunzip, createGzip } from 'node:zlib';
 import { Refused } from '../hosts/errors.mjs';
 import { save } from '../config.mjs';
 import { KEEP, readProperties } from './common.mjs';
-import { requireSpace, tar, unpack, untar } from './archive.mjs';
+import { requireSpace } from './archive-rules.mjs';
+import { untar } from './tar-read.mjs';
+import { tar } from './tar-write.mjs';
+import { unpack } from './unpack.mjs';
 import { known } from './players.mjs';
 import { readRules } from './worlds.mjs';
 
