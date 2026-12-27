@@ -1,107 +1,267 @@
-const $ = id => document.getElementById(id), form = $('form'), note = $('note');
-const VALUES = ['folder', 'memory', 'run', 'panel', 'key', 'server', 'address', 'rcon', 'password', 'name', 'join', 'origin', 'username', 'password2'];
-const NONE = [['', 'None yet']];
-let about = null, listed = [], looked = false;
-const host = () => new FormData(form).get('host') ?? '';
+// The setup page: asks where the server runs, finds servers to choose from, and saves the answers.
+// server/wizard.mjs answers the requests to /setup/.
 
-async function ask(path, value) {
-  let answer;
-  try { answer = await fetch(path, value ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) } : {}); }
-  catch { throw { message: 'The setup window was closed. Start it again.' }; }
-  const body = await answer.json().catch(() => ({ message: 'Start the setup again.' }));
-  if (!answer.ok) throw body;
-  return body;
-}
-function tell(text, good = false) { note.textContent = text; note.hidden = !text; note.classList.toggle('good', good); }
-function wrong({ field, message, skippable }) {
-  tell(message ?? 'Something went wrong.');
-  $('anyway').hidden = !skippable;
-  const el = field && $(field === 'folder' && host() === 'rcon' ? 'files' : field);
-  if (field === 'eula') $('eula-field').hidden = false;
-  if (el) { el.closest('details')?.setAttribute('open', ''); el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'note'); el.focus(); }
-  else note.scrollIntoView({ block: 'center' });
-}
-function clear() { tell(''); $('anyway').hidden = true; for (const el of form.querySelectorAll('[aria-invalid]')) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); } }
-const options = (select, list) => select.replaceChildren(...list.map(([value, text]) => new Option(text, value)));
+const ANSWERS = ['folder', 'memory', 'run', 'panel', 'key', 'server', 'address', 'rcon', 'password', 'name', 'join', 'origin', 'username', 'password2'];
+const SAVED_SERVER_ANSWERS = ['folder', 'run', 'panel', 'address', 'rcon'];
+const NO_SERVERS = [['', 'None yet']];
+const LONGEST_NAME = 40;
+const LONGEST_START = 60_000;
+const TIME_BETWEEN_LOOKS = 700;
 
-function show() {
-  const kind = host();
-  for (const el of form.querySelectorAll('[data-host]')) el.hidden = !el.dataset.host.split(' ').includes(kind);
-  for (const el of form.querySelectorAll('.setup-saved')) el.hidden = !(about.settings?.saved && about.settings.server.host === kind);
-  if (kind === 'local' && !looked) { looked = true; void look(); }
+const $ = id => document.getElementById(id);
+const form = $('form');
+const note = $('note');
+let reachable = [];   // the servers the key can reach: { id, name, address }
+let hasLookedForFolders = false;
+
+const about = await ask('/setup/state').catch(error => {
+  showProblem(error);
+  throw error;
+});
+fillForm();
+listen();
+showQuestions();
+
+// ---- The form ----
+
+function fillForm() {
+  setOptions($('memory'), about.memory.choices.map(size => [size, `${size} GB`]));
+  $('memory').value = about.memory.usual;
+  $('folder').placeholder = about.windows ? 'C:\\Users\\me\\Desktop\\server' : '/home/me/server';
+  $('owner').hidden = about.owned;
+  setOptions($('server'), NO_SERVERS);
+  if (about.settings) fillSaved(about.settings);
 }
-function choose(seen) { if (!seen) return; $('folder').value = seen.folder; $('run').value = ''; $('eula-field').hidden = seen.eula; if (!$('name').value) $('name').value = seen.name.slice(0, 40); }
-async function look() {
+
+function fillSaved({ server, name, join, origin }) {
+  $('name').value = name;
+  $('join').value = join ?? '';
+  $('origin').value = origin ?? '';
+  $('more').open = Boolean(origin);
+
+  form.querySelector(`[name=host][value=${server.host}]`).checked = true;
+  for (const id of SAVED_SERVER_ANSWERS) {
+    if (server[id]) $(id).value = server[id];
+  }
+  if (server.host === 'rcon') {
+    // Its folder is another question on the page: only for the files.
+    $('files').value = server.folder ?? '';
+    $('folder').value = '';
+  }
+  if (server.server) setOptions($('server'), [[server.server, server.server]]);
+}
+
+function listen() {
+  form.addEventListener('change', event => {
+    if (event.target.name === 'host') changeHost();
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    void save(false);
+  });
+  $('anyway').addEventListener('click', () => void save(true));
+
+  // A start command belongs to the folder and memory it was made for.
+  $('folder').addEventListener('input', forgetStartCommand);
+  $('memory').addEventListener('change', forgetStartCommand);
+
+  $('server').addEventListener('change', useReachable);
+  $('list').addEventListener('click', listReachable);
+  $('key').addEventListener('change', () => {
+    if ($('key').value) void listReachable();
+  });
+}
+
+function changeHost() {
+  clearProblem();
+  reachable = [];
+  showQuestions();
+  const isSavedHost = chosenHost() === about.settings?.server.host;
+  if (!isSavedHost) setOptions($('server'), NO_SERVERS);
+}
+
+function forgetStartCommand() {
+  $('run').value = '';
+}
+
+/** Only the questions that belong to the chosen host. */
+function showQuestions() {
+  const host = chosenHost();
+  const hasSavedSecret = Boolean(about.settings?.saved) && about.settings.server.host === host;
+  for (const element of form.querySelectorAll('[data-host]')) {
+    element.hidden = !element.dataset.host.split(' ').includes(host);
+  }
+  for (const element of form.querySelectorAll('.setup-saved')) element.hidden = !hasSavedSecret;
+
+  if (host === 'local' && !hasLookedForFolders) {
+    hasLookedForFolders = true;
+    void findFolders();
+  }
+}
+
+function chosenHost() {
+  return new FormData(form).get('host') ?? '';
+}
+
+// ---- Servers to choose from ----
+
+async function findFolders() {
   const select = $('found');
-  options(select, [['', 'Looking…']]); select.disabled = true;
+  setOptions(select, [['', 'Looking…']]);
+  select.disabled = true;
+
   const { servers } = await ask('/setup/found').catch(() => ({ servers: [] }));
-  options(select, [['', servers.length ? 'Choose' : 'None found'], ...servers.map((s, i) => [i, `${s.name} (${s.folder})`])]);
+  const choices = servers.map(({ name, folder }, index) => [index, `${name} (${folder})`]);
+  setOptions(select, [['', servers.length ? 'Choose' : 'None found'], ...choices]);
   select.disabled = !servers.length;
-  select.onchange = () => choose(servers[select.value]);
-  if (servers.length === 1 && !$('folder').value) { select.value = '0'; choose(servers[0]); }
+  select.onchange = () => useFolder(servers[select.value]);
+
+  if (servers.length === 1 && !$('folder').value) {
+    select.value = '0';
+    useFolder(servers[0]);
+  }
 }
-function pick() {
-  const s = listed.find(x => x.id === $('server').value); if (!s) return;
-  if (!$('name').value) $('name').value = s.name.slice(0, 40);
-  if (!$('join').value) $('join').value = s.address;
+
+function useFolder(server) {
+  if (!server) return;
+  $('folder').value = server.folder;
+  forgetStartCommand();
+  $('eula-field').hidden = server.eula;
+  suggestName(server.name);
 }
-async function list() {
-  clear(); $('list').disabled = true;
+
+async function listReachable() {
+  clearProblem();
+  $('list').disabled = true;
   try {
-    listed = (await ask('/setup/servers', { host: host(), panel: $('panel').value, key: $('key').value })).servers;
-    if (!listed.length) throw { field: 'key', message: 'This key has no servers.' };
-    options($('server'), listed.map(s => [s.id, s.name || s.id])); pick();
-  } catch (error) { wrong(error); } finally { $('list').disabled = false; }
+    const answer = await ask('/setup/servers', { host: chosenHost(), panel: $('panel').value, key: $('key').value });
+    reachable = answer.servers;
+    if (!reachable.length) throw { field: 'key', message: 'This key has no servers.' };
+    setOptions($('server'), reachable.map(({ id, name }) => [id, name || id]));
+    useReachable();
+  } catch (error) {
+    showProblem(error);
+  } finally {
+    $('list').disabled = false;
+  }
 }
+
+function useReachable() {
+  const server = reachable.find(({ id }) => id === $('server').value);
+  if (!server) return;
+  suggestName(server.name);
+  if (!$('join').value) $('join').value = server.address;
+}
+
+function suggestName(name) {
+  if (!$('name').value) $('name').value = name.slice(0, LONGEST_NAME);
+}
+
+function setOptions(select, choices) {
+  select.replaceChildren(...choices.map(([value, text]) => new Option(text, value)));
+}
+
+// ---- Saving ----
+
+async function save(anyway) {
+  clearProblem();
+  const isSamePassword = $('password2').value === $('again').value;
+  if (!about.owned && !isSamePassword) return showProblem({ field: 'again', message: 'The two passwords are not the same.' });
+
+  const buttons = [$('save'), $('anyway')];
+  for (const button of buttons) button.disabled = true;
+  tell('Checking…', true);
+  try {
+    const { elsewhere } = await ask('/setup/save', { ...readAnswers(), anyway });
+    for (const element of [...form.querySelectorAll('section'), ...buttons]) element.hidden = true;
+    if (elsewhere) return offerWebsite();
+    tell('Saved. Opening the website…', true);
+    void openWebsite();
+  } catch (error) {
+    showProblem(error);
+  } finally {
+    for (const button of buttons) button.disabled = false;
+  }
+}
+
+function readAnswers() {
+  const host = chosenHost();
+  // A hidden question has no answer.
+  const asked = ANSWERS.filter(id => !$(id).closest('[hidden]'));
+  const answers = Object.fromEntries(asked.map(id => [id, $(id).value]));
+  if (host === 'rcon') answers.folder = $('files').value;
+  if (host === 'pterodactyl') answers.address = rentedAddress(answers.server);
+  return { ...answers, host, eula: $('eula').checked };
+}
+
+/** The panel says the address; without a new list, the saved one stays. */
+function rentedAddress(serverId) {
+  const listed = reachable.find(({ id }) => id === serverId)?.address;
+  const saved = about.settings?.server;
+  return listed || (saved?.host === 'pterodactyl' && saved.address) || '';
+}
+
+function offerWebsite() {
+  tell('Saved. Minecraft is already running outside the website. Stop it once, then start it on the website.', true);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'mc-button primary';
+  button.textContent = 'Open the website';
+  button.onclick = () => {
+    button.disabled = true;
+    void openWebsite();
+  };
+  form.append(button);
+}
+
 /** The real website starts at this same address. */
-async function enter() {
-  for (const end = Date.now() + 60000; Date.now() < end;) {
-    await new Promise(ok => setTimeout(ok, 700));
-    const state = await fetch('/api/state').then(r => r.json()).catch(() => null);
+async function openWebsite() {
+  const end = Date.now() + LONGEST_START;
+  while (Date.now() < end) {
+    await new Promise(resolve => setTimeout(resolve, TIME_BETWEEN_LOOKS));
+    const state = await fetch('/api/state').then(response => response.json()).catch(() => null);
     if (state?.server) return location.replace('/');
   }
   tell('The website did not start. The setup window says why.');
 }
-async function save(anyway) {
-  clear();
-  if (!about.owned && $('password2').value !== $('again').value) return wrong({ field: 'again', message: 'The two passwords are not the same.' });
-  const buttons = [$('save'), $('anyway')];
-  for (const b of buttons) b.disabled = true;
-  tell('Checking…', true);
-  try {
-    // A hidden question has no answer.
-    const values = Object.fromEntries(VALUES.filter(id => !$(id).closest('[hidden]')).map(id => [id, $(id).value]));
-    if (host() === 'rcon') values.folder = $('files').value;
-    const s = listed.find(x => x.id === values.server);
-    if (host() === 'pterodactyl') values.address = s?.address || (about.settings?.server.host === 'pterodactyl' ? about.settings.server.address : '') || '';
-    const done = await ask('/setup/save', { ...values, host: host(), eula: $('eula').checked, anyway });
-    form.querySelectorAll('section').forEach(el => { el.hidden = true; }); buttons.forEach(b => { b.hidden = true; });
-    if (!done.elsewhere) { tell('Saved. Opening the website…', true); return void enter(); }
-    tell('Saved. Minecraft is already running outside the website. Stop it once, then start it on the website.', true);
-    const go = document.createElement('button'); go.type = 'button'; go.className = 'mc-button primary'; go.textContent = 'Open the website'; go.onclick = () => { go.disabled = true; void enter(); };
-    form.append(go);
-  } catch (error) { wrong(error); } finally { for (const b of buttons) b.disabled = false; }
+
+// ---- Requests and problems ----
+
+/** With a value it is sent; without one the page only asks. Throws { field?, message, skippable? }. */
+async function ask(path, value) {
+  const sending = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(value) };
+  const answer = await fetch(path, value ? sending : {}).catch(() => {
+    throw { message: 'The setup window was closed. Start it again.' };
+  });
+  const body = await answer.json().catch(() => ({ message: 'Start the setup again.' }));
+  if (!answer.ok) throw body;
+  return body;
 }
 
-about = await ask('/setup/state').catch(error => { wrong(error); throw error; });
-options($('memory'), about.memory.choices.map(n => [n, `${n} GB`])); $('memory').value = about.memory.usual;
-$('folder').placeholder = about.windows ? 'C:\\Users\\me\\Desktop\\server' : '/home/me/server';
-$('owner').hidden = about.owned;
-options($('server'), NONE);
-if (about.settings) {
-  const { server, name, join, origin } = about.settings;
-  $('name').value = name; $('join').value = join ?? ''; $('origin').value = origin ?? ''; $('more').open = Boolean(origin);
-  form.querySelector(`[name=host][value=${server.host}]`).checked = true;
-  for (const id of ['folder', 'run', 'panel', 'address', 'rcon']) if (server[id]) $(id).value = server[id];
-  if (server.host === 'rcon') { $('files').value = server.folder ?? ''; $('folder').value = ''; }
-  if (server.server) options($('server'), [[server.server, server.server]]);
+function showProblem({ field, message, skippable }) {
+  tell(message ?? 'Something went wrong.');
+  $('anyway').hidden = !skippable;
+  if (field === 'eula') $('eula-field').hidden = false;
+
+  const input = field && $(field === 'folder' && chosenHost() === 'rcon' ? 'files' : field);
+  if (!input) return note.scrollIntoView({ block: 'center' });
+  input.closest('details')?.setAttribute('open', '');
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', 'note');
+  input.focus();
 }
-form.addEventListener('change', e => { if (e.target.name === 'host') { clear(); listed = []; show(); if (host() !== about.settings?.server.host) options($('server'), NONE); } });
-$('folder').addEventListener('input', () => { $('run').value = ''; });
-$('memory').addEventListener('change', () => { $('run').value = ''; });
-$('server').addEventListener('change', pick);
-$('list').addEventListener('click', list);
-$('key').addEventListener('change', () => { if ($('key').value) void list(); });
-form.addEventListener('submit', e => { e.preventDefault(); void save(false); });
-$('anyway').addEventListener('click', () => void save(true));
-show();
+
+function clearProblem() {
+  tell('');
+  $('anyway').hidden = true;
+  for (const input of form.querySelectorAll('[aria-invalid]')) {
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  }
+}
+
+function tell(text, isGood = false) {
+  note.textContent = text;
+  note.hidden = !text;
+  note.classList.toggle('good', isGood);
+}
