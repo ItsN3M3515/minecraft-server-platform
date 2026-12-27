@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.5
+
+The website, the host programs and their tests are easier to read. Two old bugs are fixed.
+
+**Fixes**
+
+- A download or upload never finished when the host gives no files. It is now refused right away.
+- After an answer that belonged to another report, the website could show old server facts for up to five minutes. The host now sends them again.
+
 ## 2.0.4
 
 Fixes for old bugs. No page gets a new design.
