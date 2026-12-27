@@ -22,7 +22,7 @@ export const PERMISSIONS = Object.freeze([
   [RANKS, 'Manage ranks and people'],
 ].map(([id, label]) => Object.freeze({ id, label })));
 
-const GRANTABLE = new Set(PERMISSIONS.map(p => p.id));
+const GRANTABLE = new Set(PERMISSIONS.map(permission => permission.id));
 export const grantable = id => typeof id === 'string' && GRANTABLE.has(id);
 export const discordId = value => typeof value === 'string' && /^\d{17,20}$/.test(value);
 export const personId = value => typeof value === 'string' && /^p-[0-9a-f]{16}$/.test(value);
@@ -30,20 +30,15 @@ export const personId = value => typeof value === 'string' && /^p-[0-9a-f]{16}$/
 /** The owner is the account that first logged in with the configured Discord account:
  *  it stays the owner after disconnecting that Discord, so losing Discord does not lose the server. */
 export const OWNS = person => `EXISTS (SELECT 1 FROM owner WHERE person = ${person})`;
+
 /** Run after a Discord login or connection. Only the first claim counts; later ones change nothing. */
-export const claimOwner = env => env.DB.prepare("INSERT OR IGNORE INTO owner (one, person) SELECT 1, person FROM identities WHERE provider = 'discord' AND subject = ?").bind(ownerDiscord(env)).run();
+export async function claimOwner(env) {
+  await env.DB.prepare("INSERT OR IGNORE INTO owner (one, person) SELECT 1, person FROM identities WHERE provider = 'discord' AND subject = ?").bind(ownerDiscord(env)).run();
+}
+
 export function ownerDiscord(env) {
   if (!discordId(env.OWNER_DISCORD_ID)) throw new Error('OWNER_NOT_CONFIGURED');
   return env.OWNER_DISCORD_ID;
-}
-
-/** rows: [{permission, source: 'owner'|'role'|'allow'|'deny'}]. A personal deny beats everything except being the owner. */
-export function resolve(rows) {
-  if (rows.some(r => r.source === 'owner')) return new Set(GRANTABLE);
-  const held = new Set();
-  for (const r of rows) if (['role', 'allow'].includes(r.source) && grantable(r.permission)) held.add(r.permission);
-  for (const r of rows) if (r.source === 'deny') held.delete(r.permission);
-  return held;
 }
 
 export async function permissionsOf(env, id) {
@@ -57,4 +52,12 @@ export async function permissionsOf(env, id) {
   const held = resolve(results);
   for (const missing of env.HOST_CANNOT ?? []) held.delete(missing);
   return held;
+}
+
+/** rows: [{permission, source: 'owner'|'role'|'allow'|'deny'}]. A personal deny beats everything except being the owner. */
+export function resolve(rows) {
+  if (rows.some(row => row.source === 'owner')) return new Set(GRANTABLE);
+  const given = rows.filter(row => ['role', 'allow'].includes(row.source) && grantable(row.permission));
+  const denied = rows.filter(row => row.source === 'deny').map(row => row.permission);
+  return new Set(given.map(row => row.permission).filter(permission => !denied.includes(permission)));
 }

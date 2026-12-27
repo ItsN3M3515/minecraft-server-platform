@@ -1,5 +1,5 @@
 import { newPassword, randomHex } from '../site/src/crypto.js';
-import { isUsername } from '../site/src/ranks.js';
+import { isUsername } from '../site/src/input.js';
 import { passwordKey } from '../site/public/account.js';
 
 export const goodName = isUsername;

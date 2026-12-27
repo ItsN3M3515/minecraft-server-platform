@@ -2,7 +2,7 @@
 export const ERRORS = Object.freeze({
   LOGIN_REQUIRED: 'Log in first.',
   NOT_ALLOWED: "Your rank can't do that.",
-  PLAYERS_ONLINE: 'People are playing. Your rank can\'t stop it now.',
+  PLAYERS_ONLINE: "People are playing. Your rank can't stop it now.",
   PLAYERS_UNKNOWN: "Player count unknown. Your rank can't stop it now.",
   CONFIRM_PLAYERS: 'People may be playing. Confirm a 60 second countdown.',
   ALREADY_ONLINE: 'The server is already online.',
@@ -40,6 +40,8 @@ export const ERRORS = Object.freeze({
   NOT_FOUND: 'Not found.',
   INTERNAL: 'Something went wrong on the site.',
 });
+
+/** Why an action failed. */
 export const FAILURES = Object.freeze({
   CONSOLE_CLOSED: 'The console closed. Check the server.',
   HOST_ANSWER_UNREADABLE: 'The host gave an unreadable answer.',
@@ -64,15 +66,21 @@ export const FAILURES = Object.freeze({
   EXPIRED: 'The host got the request too late, so nothing was done.',
   NO_LONGER_ALLOWED: 'The permission was removed before the host picked this up.',
 });
+
 const VERB = { start: 'Start', stop: 'Stop', restart: 'Restart' };
-export function progress(action, hostAwake) {
+const RUNNING = { start: 'Minecraft is starting.', stop: 'The server is stopping.', restart: 'The server is restarting.' };
+const DONE = { start: 'The server is online.', stop: 'The server is stopped.', restart: 'The server restarted and is online.' };
+
+/** One line on how an action is going. */
+export function progress(action, isHostAwake) {
   if (!action) return null;
-  if (action.status === 'failed') return `${VERB[action.kind]} failed. ${FAILURES[action.error] || FAILURES.COMMAND_FAILED}`;
-  if (action.status === 'done') return { start: 'The server is online.', stop: 'The server is stopped.', restart: 'The server restarted and is online.' }[action.kind];
-  if (action.status === 'running') {
-    if (action.op.endsWith('-countdown')) return `${VERB[action.kind]} in 60 seconds. Players are warned.`;
-    return { start: 'Minecraft is starting.', stop: 'The server is stopping.', restart: 'The server is restarting.' }[action.kind];
+  const { kind, status } = action;
+  if (status === 'failed') return `${VERB[kind]} failed. ${FAILURES[action.error] || FAILURES.COMMAND_FAILED}`;
+  if (status === 'done') return DONE[kind];
+  if (status === 'running') {
+    const isCountdown = action.op.endsWith('-countdown');
+    return isCountdown ? `${VERB[kind]} in 60 seconds. Players are warned.` : RUNNING[kind];
   }
-  if (action.kind === 'start' && !hostAwake) return 'Waiting for the host.';
-  return 'Sent to the host.';
+
+  return kind === 'start' && !isHostAwake ? 'Waiting for the host.' : 'Sent to the host.';
 }
