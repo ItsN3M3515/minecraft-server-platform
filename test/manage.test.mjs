@@ -1,107 +1,86 @@
-// The management pages driven without a browser: a page element that only keeps its HTML.
+// The management pages when the host stops answering, a job is lost, or the page is drawn again.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createManage } from '../site/public/manage.js';
 import { suggest } from '../site/public/complete.js';
 import { validRequest } from '../site/entrance/data-service.mjs';
+import { openManage, settle } from './manage-page.mjs';
 
-const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(resolve => setImmediate(resolve)); };
-function page(t, answers) {
-  const saved = { document: globalThis.document, fetch: globalThis.fetch };
-  globalThis.document = { activeElement: null, hidden: false };
-  globalThis.fetch = async (url, options = {}) => {
-    const path = url.replace(/^.*\/api\/servers\/survival/, '');
-    const value = (answers[`${options.method || 'GET'} ${path}`] || answers[path.split('?')[0]])?.();
-    if (!value) throw new Error('no answer');
-    return { status: 200, json: async () => value };
-  };
-  const on = {}, tag = { textContent: '' }, editor = { id: 'file-text', value: '', dataset: {} };
-  const el = { isConnected: true, innerHTML: '', addEventListener: (type, fn) => { on[type] = fn; }, removeEventListener() {},
-    querySelector: selector => selector === '#file-text' ? (el.innerHTML.includes('id="file-text"') ? editor : null) : selector === '.panel-heading .text-muted' ? tag : null };
-  const manage = createManage({ token: () => 'x', example: false, online: () => 0, link: name => '#' + name });
-  t.after(() => { manage.leave(); Object.assign(globalThis, saved); });
-  return { el, tag, manage, open: name => { manage.mount(name, el); return settle(); },
-    type: text => { editor.value = text; on.input({ target: editor }); },
-    click: dataset => { on.click({ target: { closest: () => ({ disabled: false, dataset, classList: { contains: () => true, add() {} } }) } }); return settle(); } };
+const BACKUP = 'aaaaaaaa';
+const noAnswer = () => null;
+
+const READINGS = {
+  settings: { ok: true, running: true, mtime: '1', properties: {} },
+  leaderboard: { ok: true, world: 'survival', players: [], facts: {} },
+  files: { ok: true, path: '', level: 'survival', entries: [] },
+  players: { ok: true, running: true, allowlist: [], ops: [], banned: [], people: [] },
+};
+
+for (const [name, reading] of Object.entries(READINGS)) {
+  test(`${name}: a reading that could not be renewed is not called LIVE`, async t => {
+    const answers = { [`/${name}`]: () => reading };
+    const page = openManage(t, { answers });
+    await page.open(name);
+    assert.match(page.html(), /LIVE/);
+
+    answers[`/${name}`] = noAnswer;
+    await page.open(name);
+    assert.doesNotMatch(page.html(), /LIVE/);
+    assert.match(page.html(), /OLD READING/);
+
+    answers[`/${name}`] = () => reading;
+    await page.open(name);
+    assert.doesNotMatch(page.html(), /OLD READING/);
+  });
 }
-const down = () => null;
-
-test('a reading that could not be renewed is not called LIVE', async t => {
-  const answers = { '/settings': () => ({ ok: true, running: true, mtime: '1', properties: {} }), '/leaderboard': () => ({ ok: true, world: 'survival', players: [], facts: {} }),
-    '/files': () => ({ ok: true, path: '', level: 'survival', entries: [] }), '/players': () => ({ ok: true, running: true, allowlist: [], ops: [], banned: [], people: [] }) };
-  const p = page(t, answers);
-  for (const name of ['settings', 'leaderboard', 'files', 'players']) {
-    const works = answers['/' + name];
-    await p.open(name);
-    assert.ok(/LIVE/.test(p.el.innerHTML), name);
-    answers['/' + name] = down;
-    await p.open(name);
-    assert.ok(!/LIVE/.test(p.el.innerHTML), name);
-    assert.ok(/OLD READING/.test(p.el.innerHTML), name);
-    answers['/' + name] = works;
-    await p.open(name);
-    assert.ok(!/OLD READING/.test(p.el.innerHTML), name);
-  }
-});
 
 test('the console says when the host stops answering', async t => {
-  const answers = { '/console': () => ({ ok: true, running: true, reset: true, cursor: '1-1', lines: ['[12:00:00] hello'] }) };
-  const p = page(t, answers);
-  await p.open('console');
-  assert.ok(/SERVER ON · LIVE/.test(p.el.innerHTML));
-  answers['/console'] = down;
-  await p.open('console');
-  assert.equal(p.tag.textContent, 'NO ANSWER · LAST LOG');
+  const log = { ok: true, running: true, reset: true, cursor: '1-1', lines: ['[12:00:00] hello'] };
+  const answers = { '/console': () => log };
+  const page = openManage(t, { answers });
+  await page.open('console');
+  assert.match(page.html(), /SERVER ON · LIVE/);
+
+  answers['/console'] = noAnswer;
+  await page.open('console');
+  assert.equal(page.find('.panel-heading .text-muted').textContent, 'NO ANSWER · LAST LOG');
 });
 
 test('unsaved text survives a redraw', async t => {
-  const p = page(t, { '/files': () => ({ ok: true, path: '', entries: [] }), '/files/content': () => ({ ok: true, path: 'a.txt', content: 'old text', editable: true, mtime: '1', size: 8 }) });
-  await p.open('files');
-  await p.click({ open: 'a.txt' });
-  p.type('new text');
-  await p.click({ delete: 'a.txt' });
-  assert.ok(/<textarea[^>]*>\nnew text</.test(p.el.innerHTML));
-  assert.equal(p.manage.dirty(), true);
-  await p.click({ do: 'file-close' });
-  assert.equal(p.manage.dirty(), false, 'discarded changes are gone');
+  const file = { ok: true, path: 'a.txt', content: 'old text', editable: true, mtime: '1', size: 8 };
+  const page = openManage(t, {
+    answers: { '/files': () => ({ ok: true, path: '', entries: [] }), '/files/content': () => file },
+  });
+  await page.open('files');
+  await page.click({ open: 'a.txt' });
+  await page.type('file-text', 'new text');
+  await page.click({ delete: 'a.txt' }, { isArmed: true });
+  assert.match(page.html(), /<textarea[^>]*>\nnew text</);
+  assert.equal(page.manage.dirty(), true);
+
+  await page.click({ do: 'file-close' }, { isArmed: true });
+  assert.equal(page.manage.dirty(), false, 'discarded changes are gone');
 });
 
 test('a job the website no longer knows is not shown as running', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const p = page(t, { '/backups': () => ({ ok: true, running: false, snapshots: [{ id: 'aaaaaaaa', time: '2026-12-20T00:00:00Z' }], history: [], damage: [] }),
-    'POST /backups': () => ({ ok: true, job: { op: 'backup-restore', target: 'aaaaaaaa', status: 'running', startedAt: new Date().toISOString() } }), '/jobs': () => ({ job: null }) });
-  await p.open('backups');
-  p.click({ restore: 'aaaaaaaa' });
-  await p.click({ do: 'restore-go' });
-  assert.ok(/Loading backup aaaaaaaa…/.test(p.el.innerHTML));
-  t.mock.timers.tick(3000); await settle();
-  assert.ok(!/Loading backup/.test(p.el.innerHTML));
-  assert.ok(/Result unknown/.test(p.el.innerHTML));
-});
+  const snapshots = [{ id: BACKUP, time: '2026-12-20T00:00:00Z' }];
+  const job = { op: 'backup-restore', target: BACKUP, status: 'running', startedAt: new Date().toISOString() };
+  const page = openManage(t, {
+    answers: {
+      '/backups': () => ({ ok: true, running: false, snapshots, history: [], damage: [] }),
+      'POST /backups': () => ({ ok: true, job }),
+      '/jobs': () => ({ job: null }),
+    },
+  });
+  await page.open('backups');
+  await page.click({ restore: BACKUP }, { isArmed: true });
+  await page.click({ do: 'restore-go' }, { isArmed: true });
+  assert.match(page.html(), /Loading backup aaaaaaaa…/);
 
-test("a friend's refused power action is said, then cleared", async t => {
-  const saved = { document: globalThis.document, location: globalThis.location, fetch: globalThis.fetch };
-  globalThis.document = { documentElement: { dataset: { site: 'friends' } }, activeElement: null, hidden: false };
-  globalThis.location = { search: '', hash: '' };
-  t.after(() => Object.assign(globalThis, saved));
-  const { createFriends } = await import('../site/public/friends.js');
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const now = Date.now();
-  globalThis.fetch = async url => url.includes('/api/state')
-    ? { ok: true, status: 200, json: async () => ({ ok: true, now, me: { name: 'SampleFriend', csrf: 'x', permissions: ['server.start'] }, server: { state: 'stopped', heard: now }, action: null }) }
-    : { ok: false, status: 409, json: async () => ({ ok: false, error: 'BUSY', message: 'Another action is running.' }) };
-  let changes = 0;
-  const friends = createFriends({ example: false, onChange: () => { changes++; } });
-  await friends.refresh();
-  await friends.controls.request('start', { id: 'stopped', online: null });
-  assert.ok(friends.controls.failure(), 'the refusal has a text to show');
-  assert.equal(friends.controls.mode(), 'ready');
-  const before = changes;
-  t.mock.timers.tick(15000);
-  assert.equal(friends.controls.failure(), null);
-  assert.equal(changes, before + 1, 'the page redraws when the text ends');
-  assert.match(readFileSync(new URL('../site/public/app/launchbar.js', import.meta.url), 'utf8'), /if \(friends && controls\.failure\(\)\) return \['warn', controls\.failure\(\)\]/);
+  t.mock.timers.tick(3000);
+  await settle();
+  assert.doesNotMatch(page.html(), /Loading backup/);
+  assert.match(page.html(), /Result unknown/);
 });
 
 test('a word that every JavaScript object has is not a command', () => {

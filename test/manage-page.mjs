@@ -1,6 +1,7 @@
 // The management pages without a browser, for the tests: a pretend page, a pretend host and pretend upload.
 // The pretend page finds an element only while the page's HTML really contains it.
 import { createManage } from '../site/public/manage.js';
+import { replaceGlobals } from './globals.mjs';
 
 const SERVER = '/api/servers/survival';
 
@@ -76,17 +77,6 @@ export function openManage(t, { answers = {}, ...options } = {}) {
     press: (id, key, more = {}) => send('keydown', container.querySelector(`#${id}`), { key, ...more }),
     choose: (id, file) => send('change', { id, type: 'file', files: [file], value: file.name }),
   };
-}
-
-function replaceGlobals(t, replacements) {
-  for (const [name, value] of Object.entries(replacements)) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, name);
-    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-    t.after(() => {
-      if (original) Object.defineProperty(globalThis, name, original);
-      else delete globalThis[name];
-    });
-  }
 }
 
 async function pretendFetch(address, request = {}, answers, requests) {

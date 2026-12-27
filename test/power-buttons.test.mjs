@@ -1,4 +1,4 @@
-// The start, stop and restart buttons as the page sees them: dist/controls.js with a pretend server.
+// The start, stop and restart buttons as the page sees them: site/public/controls.js with a pretend server.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createControls } from '../site/public/controls.js';
