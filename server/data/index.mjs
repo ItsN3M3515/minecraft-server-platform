@@ -111,6 +111,7 @@ export function createData({ host, lock, folder, keep, patience, log = console.e
     (async () => {
       let code = 0;
       try {
+        await null;   // the caller starts to listen only after it has the child
         if (!withFiles) throw new Refused('FILES_UNAVAILABLE');
         await (ALONE.has(request.op) ? lock.hold(request.op, work) : work());
         if (!child.stdout.writableEnded) child.stdout.end();

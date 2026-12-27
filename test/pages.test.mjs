@@ -174,6 +174,9 @@ describe('rcon', () => {
     const sent = await data.execute({ op: 'command', text: 'list' }); assert.match(sent.reply, /Did list from \(address hidden\)/);
     assert.match((await data.execute({ op: 'console' })).lines.join(), /> list/); assert.equal((await data.execute({ op: 'files', path: '' })).error, 'FILES_UNAVAILABLE');
     assert.ok(data.cannot.includes('server.start') && data.cannot.includes('files.read'));
+    const download = data.stream({ op: 'download', path: 'a.txt' });
+    assert.equal(await new Promise(done => download.on('close', done)), 1);
+    assert.equal(JSON.parse(download.stdout.read()).error, 'FILES_UNAVAILABLE');
     assert.deepEqual((await data.readStatus()).metrics, { tps: 16.7, tick: 60, heap: null, heapMax: null });
   });
   test('with the folder: rules are confirmed by the reply', async () => {
