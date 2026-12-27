@@ -73,8 +73,10 @@ export function startAgent({ host, execute, lock, key, post, log, every = host.e
     const value = { n, ts: Math.floor(Date.now() / 1000), state: STATES[last.state] ?? 'unknown', players: p && { online: p.online, max: p.max ?? p.online, names: p.names },
       ...(told ? { action: told } : {}), ...(whispered ? { whispered } : {}), ...(Object.keys(sent).length ? { facts: sent } : {}) };
     let answer;
-    try { answer = await unseal(key, 'HOST-REPLY', await post(await seal(key, 'HOST', value))); } catch (error) { facts = { ...sent, ...facts }; throw error; }
-    if (answer?.n !== n) throw new Error('The website gave an unexpected answer');
+    try {
+      answer = await unseal(key, 'HOST-REPLY', await post(await seal(key, 'HOST', value)));
+      if (answer?.n !== n) throw new Error('The website gave an unexpected answer');
+    } catch (error) { facts = { ...sent, ...facts }; throw error; }
     if (told && told.phase !== 'running' && action === told) action = null;
     whispered = answer.whisper ? await whisper(answer.whisper) : null;
     if (answer.action && !seen.has(answer.action.id) && !running) { begin(answer.action); return true; }
