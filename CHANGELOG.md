@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.6
+
+- Production deployments checked: 1. Refreshed the offline camera settings from the latest live assets.
+
 ## 2.0.5
 
 The website, the host programs and their tests are easier to read. Two old bugs are fixed.
